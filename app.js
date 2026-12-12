@@ -225,6 +225,8 @@
     if (g && g.ok) return { rc: g.rc || 0, r: g.r, w: g.w || "", u: g.u, cerrado: g.st === "CLOSED_PERMANENTLY", fuente: "Google " + (g.f || "") };
     if (g && !g.ok) return { noEncontrado: true, fuente: "Google " + (g.f || "") };
     if (s.mw === "si") return { w: "manual", fuente: "a mano" };
+    const pf = (window.PERFILES || {})[l.i];
+    if (pf && pf.web) return { w: pf.web, fuente: "internet" }; // encontramos su página al investigarlo
     return null;
   }
 
@@ -345,6 +347,18 @@
   }
   const fichaCompleta = (l) => completitud(l) >= 85; // teléfono, correo, nombre propio y dirección completa
 
+  /* Información pública para meter a la página (qué hacen, misión, redes): la encontrada en internet
+     (data/perfiles.js) más lo que tu socia o tú anoten a mano en la ficha. */
+  const PERFILES = window.PERFILES || {};
+  function perfilDe(l) {
+    const auto = PERFILES[l.i] && PERFILES[l.i].encontrado ? PERFILES[l.i] : null;
+    const manual = (stLeer(l.i).perfil || "").trim();
+    const m = infoMaps(l);
+    const conWeb = !!(l.w || (m && m.w));
+    // "util": hay info para la página y el negocio todavía no tiene web (es buen prospecto)
+    return { auto, manual, hay: !!(auto || manual), util: !!(auto || manual) && !conWeb };
+  }
+
   function aplicarFiltros() {
     const qq = normTxt(F.q).trim();
     filtrados = LEADS.filter((l) => {
@@ -366,12 +380,12 @@
       o === "n" ? a.n.localeCompare(b.n, "es")
       : o === "e" ? ORDEN_TAM[b.e] - ORDEN_TAM[a.e] || b._p - a._p
       : o === "reciente" ? (stLeer(b.i).ts || 0) - (stLeer(a.i).ts || 0)
-      : o === "c" ? fichaCompleta(b) - fichaCompleta(a) || (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || completitud(b) - completitud(a)
+      : o === "c" ? perfilDe(b).util - perfilDe(a).util || fichaCompleta(b) - fichaCompleta(a) || (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || completitud(b) - completitud(a)
       : (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || b.fl - a.fl);
     pintados = 0;
     $("#lista").innerHTML = "";
     pintarMas();
-    $("#conteo").innerHTML = `<b>${num(filtrados.length)}</b> negocios${F.sector ? " de " + esc(SECTORES[F.sector].carta) : ""}${F.municipio ? " en " + esc(F.municipio) + "," : ""}${F.entidad ? " en " + esc(F.entidad) : ""}, ordenados por ${o === "c" ? `ficha completa primero${F.prioridad ? ", luego Hidalgo y CDMX" : ""} y puntuación (${num(filtrados.filter(fichaCompleta).length)} con ficha completa)` : o === "p" && F.prioridad ? "Hidalgo y CDMX primero, luego puntuación" : ({ p: "puntuación", n: "nombre", e: "tamaño", reciente: "último movimiento" })[o]}`;
+    $("#conteo").innerHTML = `<b>${num(filtrados.length)}</b> negocios${F.sector ? " de " + esc(SECTORES[F.sector].carta) : ""}${F.municipio ? " en " + esc(F.municipio) + "," : ""}${F.entidad ? " en " + esc(F.entidad) : ""}, ordenados por ${o === "c" ? `con info para la página y sin web primero (${num(filtrados.filter((l) => perfilDe(l).util).length)}), luego ficha completa${F.prioridad ? ", luego Hidalgo y CDMX" : ""} y puntuación (${num(filtrados.filter(fichaCompleta).length)} con ficha completa)` : o === "p" && F.prioridad ? "Hidalgo y CDMX primero, luego puntuación" : ({ p: "puntuación", n: "nombre", e: "tamaño", reciente: "último movimiento" })[o]}`;
     pintarPanorama();
   }
 
@@ -504,7 +518,7 @@
           <h3 class="boleto__nombre">${esc(l.n)}</h3>
           <p class="boleto__lugar">${esc(SECTORES[l.s].carta)} en ${esc([l.co, l.mu, l.es].filter(Boolean).join(", "))}</p>
         </div>
-        <div class="etiquetas">${fichaCompleta(l) ? '<span class="etiqueta etiqueta--completa" title="Tiene teléfono, correo, nombre propio y dirección completa">Ficha completa</span>' : ""}${etiquetaWeb(l)}${etiquetaEstado(s)}<span class="etiqueta">${esc(l.e)} personas</span>${resenas}${l.fl >= 80 ? '<span class="etiqueta">Mucho flujo</span>' : ""}</div>
+        <div class="etiquetas">${perfilDe(l).hay ? '<span class="etiqueta etiqueta--info" title="Tiene información pública para la página: qué hacen, servicios o redes">Info para la página</span>' : ""}${fichaCompleta(l) ? '<span class="etiqueta etiqueta--completa" title="Tiene teléfono, correo, nombre propio y dirección completa">Ficha completa</span>' : ""}${etiquetaWeb(l)}${etiquetaEstado(s)}<span class="etiqueta">${esc(l.e)} personas</span>${resenas}${l.fl >= 80 ? '<span class="etiqueta">Mucho flujo</span>' : ""}</div>
         <p class="boleto__resumen">${esc(flujoTexto(l))} ${esc(trato(l))}</p>
         <div class="boleto__acciones">
           ${l.t ? `<a class="accion accion--llamar" href="tel:+52${l.t}" data-llamar="${l.i}">${SVG.tel}${telBonito(l.t)}</a>
@@ -695,6 +709,24 @@
 
   function slug(t) { return normTxt(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28); }
 
+  function perfilBrief(l) {
+    const { auto: a, manual } = perfilDe(l);
+    if (!a && !manual) return "";
+    const lin = ["", "## Lo que sabemos del negocio (usa estos textos como base, con tus palabras)"];
+    if (a) {
+      if (a.que) lin.push("Qué es y qué hace: " + a.que);
+      if (a.servicios && a.servicios.length) lin.push("Servicios: " + a.servicios.join(", "));
+      if (a.mision) lin.push("Misión: " + a.mision);
+      if (a.vision) lin.push("Visión: " + a.vision);
+      if (a.extra) lin.push("Otros datos: " + a.extra);
+      const redes = [["Web", a.web], ["Facebook", a.facebook], ["Instagram", a.instagram], ["Google Maps", a.maps]].filter((r) => r[1]);
+      if (redes.length) lin.push("Redes: " + redes.map((r) => r[0] + " " + r[1]).join(" · "));
+      if (a.fuentes && a.fuentes.length) lin.push("Fuentes: " + a.fuentes.join(" "));
+    }
+    if (manual) lin.push("Notas propias: " + manual);
+    return lin.join("\n") + "\n";
+  }
+
   function briefTexto(l) {
     const sec = SECTORES[l.s];
     const plan = PLAN[sec.plan];
@@ -706,7 +738,7 @@ Dirección: ${l.d}, ${l.mu}
 Teléfono / WhatsApp: ${l.t}${l.x ? "\nCorreo: " + l.x : ""}
 Tamaño: ${l.e} personas
 Coordenadas: ${l.la}, ${l.lo}
-
+${perfilBrief(l)}
 ## Concepto
 Página de una sola pantalla con recorrido tipo scroll world (skill scroll-world), en español de México, pensada primero para celular.
 Escenas:
@@ -734,7 +766,23 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const sec = SECTORES[l.s];
     const repo = `demo-${l.s}-${slug(l.n)}`;
     const bbox = [l.lo - 0.004, l.la - 0.0025, l.lo + 0.004, l.la + 0.0025].join(",");
+    const { auto: a } = perfilDe(l);
+    const enlace = (t, u) => (u ? `<a class="boton boton--suave" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : "");
     return `
+      <section class="bloque">
+        <h3>Lo que sabemos del negocio</h3>
+        ${a ? `<dl class="perfil">
+          ${a.que ? `<dt>Qué es y qué hace</dt><dd>${esc(a.que)}</dd>` : ""}
+          ${a.servicios && a.servicios.length ? `<dt>Servicios</dt><dd>${esc(a.servicios.join(", "))}</dd>` : ""}
+          ${a.mision ? `<dt>Misión</dt><dd>${esc(a.mision)}</dd>` : ""}
+          ${a.vision ? `<dt>Visión</dt><dd>${esc(a.vision)}</dd>` : ""}
+          ${a.extra ? `<dt>Otros datos</dt><dd>${esc(a.extra)}</dd>` : ""}
+        </dl>
+        <div class="enlaces">${enlace("Su página", a.web)}${enlace("Facebook", a.facebook)}${enlace("Instagram", a.instagram)}${enlace("Google Maps", a.maps)}</div>
+        <p class="nota-vista">Resumen hecho a partir de lo que publican en internet. Revisa las fuentes antes de usarlo y escríbelo con tus palabras.</p>`
+        : `<p class="nota-vista">Todavía no encontramos información pública de este negocio. Si la ves en sus redes o en Google Maps, anótala aquí abajo.</p>`}
+        <label>Tus notas para la página (qué hacen, misión, redes…)<textarea data-campo="perfil" placeholder="Ej. Hacen pasteles por encargo desde 2008. Facebook: facebook.com/…">${esc(stLeer(l.i).perfil || "")}</textarea></label>
+      </section>
       <section class="bloque">
         <h3>Para construirlo en un día</h3>
         <p>Copia el brief y pégalo en Claude con la skill <b>scroll-world</b>: trae los datos, las escenas, la paleta y el plan.</p>
