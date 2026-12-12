@@ -84,16 +84,19 @@
   const LLAMADAS = new Set(["nocontesto", "rellamar", "cita", "demo", "vendido", "descartado"]);
 
   const OBJECIONES_BASE = [
-    ["No me interesa", "Lo entiendo. No le estoy vendiendo nada todavía: ya está hecha y solo quiero que la vea. Si no le gusta, ahí queda. ¿Mañana o el jueves?"],
-    ["Ya tengo Facebook", "Qué bien, eso ayuda. Pero cuando alguien busca «{giro} cerca de mí» en Google, Facebook casi no sale y su página sí. Además la conectamos con su Facebook y su WhatsApp."],
-    ["Mi sobrino o un conocido me la hace", "¡Perfecto! Véala de todos modos y compare. Si la de él le queda mejor, adelante, sin compromiso."],
-    ["Está muy caro / no tengo dinero", "Arranca con $2,034 más IVA el primer año, con dominio, hosting y correo incluidos: unos $170 al mes. Con un solo cliente nuevo ya la pagó."],
-    ["Mándame información por WhatsApp", "Claro, se la mando. Pero es mucho mejor verla 10 minutos con usted, porque la ajustamos ahí mismo. ¿Mañana a las {hora}? (Manda el enlace solo después de agendar.)"],
-    ["No tengo tiempo", "Por eso son solo 10 minutos y por videollamada, desde su celular. ¿Le queda mejor temprano o en la tarde?"],
-    ["Ya tengo página", "¿Le llegan clientes por ahí? Le preparamos una versión renovada para que compare: cómo se ve en el celular, qué tan rápida es y si tiene botón de WhatsApp."],
-    ["¿Quién eres? ¿Es una estafa?", "Somos {agencia}, de {ciudad}. No le pido ningún pago para verla. Primero la ve y, solo si le gusta, hablamos de precio, con factura."],
-    ["Llámame después", "Claro. ¿Qué día y a qué hora le marco? (Anótalo en «Volver a llamar».)"],
-    ["Lo tengo que consultar con mi socio o mi esposa", "Por supuesto. ¿Se pueden conectar los dos a la videollamada? Así la ven juntos y deciden."],
+    ["No me interesa", "Lo entiendo perfecto, y no le voy a insistir con algo que no ha visto. Por eso mismo le llamo: la página ya está hecha y es de su negocio. Véala 10 minutos y, si no le late, ahí la dejamos y quedamos como amigos. ¿Le acomoda mañana a las {hora} o el jueves en la tarde?"],
+    ["Ya tengo Facebook", "¡Qué bueno! Eso quiere decir que sus clientes ya lo buscan en internet. El detalle es que cuando alguien busca «{giro} cerca de mí» en Google, Facebook casi no aparece y una página sí. No compite con su Facebook, lo potencia: lo conectamos todo con su WhatsApp. Déjeme enseñarle cómo se ve, son 10 minutos."],
+    ["Mi sobrino o un conocido me la hace", "¡Qué bien que tenga quien le ayude! Le propongo algo justo: vea la que ya le hicimos y compárela. Si la de su sobrino le gusta más, adelante, sin ningún compromiso. Así decide con las dos en la mano."],
+    ["¿Cuánto cuesta?", "Buena pregunta. Arranca desde $2,034 más IVA el primer año, con dominio, hosting y correo incluidos. Pero el precio depende de lo que usted necesite, y eso se ve mejor con la página enfrente. ¿Se la enseño mañana a las {hora}?"],
+    ["Está muy caro / no tengo dinero", "Lo entiendo, cada peso cuenta. Piénselo así: son unos $170 al mes, menos que un anuncio en el periódico, y trabaja para usted las 24 horas. Con un solo cliente nuevo ya se pagó. Véala primero y luego usted decide si vale la pena."],
+    ["Mándame información por WhatsApp", "¡Claro que sí! Nada más le digo algo: un PDF no le hace justicia, porque la página es suya y en la llamada se la ajustamos al momento. Son 10 minutos. ¿Mañana a las {hora}? Le mando el enlace por WhatsApp para que solo le dé clic. (Manda el enlace solo después de agendar.)"],
+    ["No tengo tiempo", "Le creo, y justo por eso lo hice cortito: 10 minutos por videollamada, desde su celular, donde usted esté. ¿Qué le queda mejor, temprano antes de abrir o ya en la tarde?"],
+    ["Ya tengo página", "¡Excelente! Una pregunta rápida: ¿le llegan clientes por ahí? Le preparamos una versión renovada para que compare lado a lado: cómo se ve en el celular, qué tan rápido carga y si el cliente le puede escribir por WhatsApp con un clic. Si la suya gana, me lo dice y listo."],
+    ["¿Quién eres? ¿Es una estafa?", "Qué bueno que lo pregunte, hay que cuidarse. Somos {agencia}, de {ciudad}. No le voy a pedir ningún dato ni ningún pago: primero ve la página y, solo si le gusta, hablamos de precio, con factura. Usted no arriesga nada."],
+    ["Llámame después", "Con gusto. Para no estarle marcando a lo loco, ¿qué día y a qué hora lo agarro con calma? (Anótalo en «Volver a llamar» y cumple esa hora exacta.)"],
+    ["Lo tengo que consultar con mi socio o mi esposa", "¡Me parece muy bien! Es una decisión de los dos. ¿Por qué no se conectan juntos a la videollamada? Así la ven al mismo tiempo, me preguntan lo que quieran y deciden sin teléfono descompuesto."],
+    ["Ahorita no, es temporada baja", "Le entiendo, y fíjese que es justo el mejor momento: la página se hace ahora, con calma, y cuando llegue la temporada fuerte ya lo están encontrando en Google. ¿Se la enseño esta semana?"],
+    ["Ya me han llamado otros", "Me imagino, y seguro le ofrecieron hacerle algo. La diferencia es que yo no le ofrezco: ya se la hice. Usted solo la ve y decide. ¿Mañana o el jueves?"],
   ];
 
   /* ---------------------------------------------------------------
@@ -775,10 +778,10 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const yo = esc(a.nombre || "[tu nombre]");
     const ag = esc(a.agencia || "[tu agencia]");
     const ci = esc(a.ciudad || "[tu ciudad]");
-    const sust = (t) => esc(t).replace("{giro}", "su giro").replace("{hora}", "las 11").replace("{agencia}", ag).replace("{ciudad}", ci);
+    const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{hora}", "las 11").replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
     $("#guion").innerHTML = `
       <h2 class="titulo-vista">El guion</h2>
-      <p class="nota-vista">En la primera llamada no se vende la página: se consigue la cita, y la cita cae en esta misma semana. En la videollamada se enseña el demo y ahí se cierra.</p>
+      <p class="nota-vista">En la primera llamada no se vende la página: se consigue la cita, y la cita cae en esta misma semana. En la videollamada se enseña el demo y ahí se cierra. Llamas con algo que ya está hecho para ellos: no estás pidiendo un favor, estás llevando un regalo.</p>
 
       <section class="guion-paso formulario">
         <h3>Tus datos (salen en el guion y en los mensajes)</h3>
@@ -791,32 +794,53 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
 
       <section class="guion-paso">
-        <h3>1. Pide al que decide</h3>
-        <blockquote>«Buenos días, habla ${yo}, de ${ag}. ¿Me comunica con el dueño o el encargado, por favor?»</blockquote>
+        <h3>Cómo suenas</h3>
         <ul>
-          <li><b>Si no está:</b> «¿A qué hora lo encuentro? ¿Cómo se llama, para preguntar por él?». Anota el nombre en la ficha y marca «Volver a llamar» con esa hora.</li>
-          <li><b>Si piden el motivo:</b> «Le preparamos una propuesta de página web para su negocio y quiero enseñársela. Son 10 minutos».</li>
-          <li>No le dejes el mensaje a un empleado: él no decide.</li>
+          <li><b>Sonríe al marcar.</b> Por teléfono se oye. Habla un poco más lento de lo normal y con volumen firme.</li>
+          <li><b>Usa su nombre</b> en cuanto lo sepas, dos o tres veces en la llamada. A todos nos gusta oír el nuestro.</li>
+          <li><b>Afirma, no preguntes con miedo.</b> «Le llamo porque ya le hicimos algo», no «¿no le molesto?».</li>
+          <li><b>Después de proponer la cita, calla.</b> El primero que habla pierde. Deja que conteste.</li>
         </ul>
       </section>
 
       <section class="guion-paso">
-        <h3>2. Consigue la cita</h3>
-        <blockquote>«Hablo de ${ag}. Hacemos páginas web para negocios de ${ci}. Busqué su giro en Google y aparecen sus competidores, pero usted no. <b>Ya le preparamos una página de muestra y solo quiero enseñársela</b>, sin compromiso. ¿Le queda bien una videollamada de 10 minutos mañana a las 11 o el jueves a las 5?»</blockquote>
+        <h3>1. Llega al que decide</h3>
+        <blockquote>«¡Buenos días! ¿Qué tal? Habla ${yo}, de ${ag}. Oiga, ¿me comunica con el dueño o con el encargado, por favor? Es sobre algo que ya le preparamos para el negocio.»</blockquote>
         <ul>
-          <li>Ofrece siempre dos opciones concretas de esta semana. Nunca preguntes «¿cuándo puede?».</li>
-          <li>Pide su WhatsApp para mandarle el enlace. Desde la ficha se manda la confirmación con un botón.</li>
-          <li>Usa el dato de la ficha: «En su ciudad solo el 3 % de los consultorios tiene página».</li>
+          <li><b>Si te preguntan el motivo:</b> «Le hicimos una página web de muestra con el nombre de su negocio y se la quiero enseñar. Son 10 minutos. ¿Con quién tengo el gusto?».</li>
+          <li><b>Si no está:</b> «Sin problema. ¿A qué hora lo encuentro con calma? ¿Y cómo se llama, para preguntar por él?». Anota el nombre en la ficha y marca «Volver a llamar» con esa hora.</li>
+          <li>Trata a quien contesta como aliado: dale las gracias por su nombre. No le dejes el mensaje: él no decide.</li>
         </ul>
       </section>
 
       <section class="guion-paso">
-        <h3>3. En la videollamada</h3>
+        <h3>2. El gancho (20 segundos)</h3>
+        <blockquote>«Don/Doña [nombre], mucho gusto. Voy a ser breve porque sé que está ocupado. Somos ${ag}, de ${ci}, y hacemos páginas web para negocios como el suyo. Le cuento por qué le llamo: busqué su giro en Google y salen otros negocios, pero el suyo no, y la verdad es una lástima, porque [algo bueno y real: su ubicación, sus años, lo que ofrece]. Así que nos adelantamos: <b>ya le hicimos una página con el nombre de su negocio y solo quiero enseñársela.</b> No le voy a vender nada por teléfono.»</blockquote>
+        <ul>
+          <li>El elogio tiene que ser verdadero y concreto. Sácalo de la ficha: los años en el DENUE, la zona, lo que venden.</li>
+          <li>Usa el dato del mercado de la ficha: «En ${ci} casi ningún [giro] tiene página: usted sería de los primeros».</li>
+        </ul>
+      </section>
+
+      <section class="guion-paso">
+        <h3>3. Cierra la cita</h3>
+        <blockquote>«Son 10 minutos por videollamada, desde su celular. ¿Qué le acomoda más, mañana a las 11 o el jueves a las 5?»</blockquote>
+        <ul>
+          <li>Siempre dos opciones concretas de esta semana. Nunca «¿cuándo puede?».</li>
+          <li><b>Cuando diga que sí:</b> «¡Perfecto! ¿A qué WhatsApp le mando el enlace? Entonces quedamos el [día] a las [hora]. Va a ver que le va a gustar.». Mándale la confirmación desde la ficha con el botón.</li>
+          <li>Si duda, vuelve al regalo: «Usted no arriesga nada: ya está hecha, nomás la ve».</li>
+        </ul>
+      </section>
+
+      <section class="guion-paso">
+        <h3>4. En la videollamada</h3>
         <ol>
-          <li>Enséñale el demo en su celular: el recorrido, su nombre, sus servicios y el botón de WhatsApp.</li>
-          <li>Pregunta «¿Qué le cambiaría? ¿Qué le falta?» y anota todo: así la página se vuelve suya.</li>
-          <li>Recomienda un solo plan (el de la ficha) con el total para arrancar y lo que cuesta desde el año 2.</li>
-          <li>Cierra: «La dejamos publicada esta semana con su dominio. ¿La arrancamos?»</li>
+          <li><b>Rompe el hielo (1 min):</b> «¿Cómo le ha ido hoy? ¿Desde cuándo tiene el negocio?». Escucha de verdad: lo que diga te sirve para cerrar.</li>
+          <li><b>Enséñale el demo en su celular:</b> el recorrido, su nombre, sus servicios y el botón de WhatsApp. Deja que la recorra él y observa su cara.</li>
+          <li><b>Hazla suya:</b> «¿Qué le cambiaría? ¿Qué le falta?». Anota todo y di «eso se lo dejamos así».</li>
+          <li><b>Recomienda un solo plan</b> (el de la ficha), con el total para arrancar y lo que cuesta desde el año 2. Dilo con calma, sin disculparte por el precio.</li>
+          <li><b>Cierra con seguridad:</b> «La dejamos publicada esta semana con su dominio. ¿La arrancamos?». Y calla.</li>
+          <li><b>Si dice «lo pienso»:</b> «Claro. Para ayudarle a decidir, ¿qué le haría falta para decir que sí?». Resuelve eso y vuelve a cerrar.</li>
         </ol>
       </section>
 
