@@ -1,0 +1,4 @@
+# Clave de Google Places: nunca se sube
+scripts/.clave_google
+.env*
+__pycache__/

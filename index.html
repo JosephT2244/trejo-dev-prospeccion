@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>La Lista · Prospección de negocios</title>
+  <meta name="description" content="Negocios mexicanos sin página web, listos para llamar, agendar el demo y cerrar.">
+  <meta name="theme-color" content="#1E1B4B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Aplica el tema guardado antes de pintar, para que no parpadee.
+    (function () {
+      var t = localStorage.getItem("lista.tema");
+      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+      document.documentElement.dataset.tema = t;
+    })();
+  </script>
+</head>
+<body>
+  <a class="saltar" href="#lista">Ir a la lista</a>
+
+  <header class="cabecera">
+    <div class="marca">
+      <svg class="marca__sol" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="var(--cempasuchil)"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g></svg>
+      <div>
+        <h1 class="marca__titulo">La Lista</h1>
+        <p class="marca__sub">Negocios de México sin página web, listos para llamar</p>
+      </div>
+    </div>
+    <div class="cabecera__acciones">
+      <div class="marcador" aria-live="polite">
+        <span><b id="mc-llamadas">0</b> llamadas hoy</span>
+        <span><b id="mc-citas">0</b> citas esta semana</span>
+        <span><b id="mc-ventas">0</b> ventas</span>
+      </div>
+      <button class="boton-icono" id="btn-tema" type="button" aria-label="Cambiar a modo oscuro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="pestanas" aria-label="Secciones">
+    <button class="pestana" data-vista="lista" aria-current="page" type="button">Lista</button>
+    <button class="pestana" data-vista="agenda" type="button">Agenda <span class="globo" id="globo-agenda" hidden></span></button>
+    <button class="pestana" data-vista="guion" type="button">Guion</button>
+    <button class="pestana" data-vista="planes" type="button">Planes</button>
+  </nav>
+
+  <main>
+    <!-- ======================= LISTA ======================= -->
+    <section class="vista" id="vista-lista">
+      <div class="loteria" aria-label="Sectores">
+        <div class="loteria__cabeza">
+          <h2>Elige tu carta</h2>
+          <p id="loteria-resumen"></p>
+        </div>
+        <div class="loteria__fila" id="loteria" role="list"></div>
+      </div>
+
+      <details class="panorama-caja" id="panorama-caja" open>
+      <summary>Ciudades, avance y mercado</summary>
+      <div class="panorama">
+        <article class="panorama__bloque">
+          <h2 id="titulo-barras">Por ciudad</h2>
+          <div id="barras-ciudad" class="barras"></div>
+        </article>
+        <article class="panorama__bloque">
+          <h2>Cómo vamos</h2>
+          <ol id="embudo" class="embudo"></ol>
+        </article>
+        <article class="panorama__bloque panorama__mercado">
+          <h2>El mercado</h2>
+          <div id="mercado"></div>
+        </article>
+      </div>
+      </details>
+
+      <form class="filtros" id="filtros" role="search" onsubmit="return false">
+        <label class="campo campo--buscar">
+          <span class="sr">Buscar</span>
+          <input id="f-q" type="search" placeholder="Busca por nombre, colonia o giro" autocomplete="off">
+        </label>
+        <label class="campo"><span>Estado</span><select id="f-entidad"><option value="">Todos</option></select></label>
+        <label class="campo"><span>Municipio</span><select id="f-municipio"><option value="">Todos</option></select></label>
+        <label class="campo"><span>Avance</span>
+          <select id="f-estado">
+            <option value="">Todos</option>
+            <option value="nuevo">Sin llamar</option>
+            <option value="nocontesto">No contestó</option>
+            <option value="rellamar">Volver a llamar</option>
+            <option value="cita">Cita agendada</option>
+            <option value="demo">Demo listo</option>
+            <option value="vendido">Vendido</option>
+            <option value="descartado">No le interesa</option>
+          </select>
+        </label>
+        <label class="campo"><span>Ordenar</span>
+          <select id="f-orden">
+            <option value="p">Puntuación</option>
+            <option value="n">Nombre</option>
+            <option value="e">Tamaño</option>
+            <option value="reciente">Último movimiento</option>
+          </select>
+        </label>
+        <label class="campo campo--rango"><span>Puntuación mínima <output id="f-min-v">0</output></span>
+          <input id="f-min" type="range" min="0" max="100" step="5" value="0">
+        </label>
+        <div class="interruptores">
+          <button class="chip chip--atajo" type="button" data-atajo="Hidalgo">Solo Hidalgo</button>
+          <button class="chip chip--atajo" type="button" data-atajo="Ciudad de México">Solo CDMX</button>
+          <label class="chip"><input type="checkbox" id="f-prioridad" checked> Primero Hidalgo y CDMX</label>
+          <label class="chip"><input type="checkbox" id="f-sinweb"> Solo sin web</label>
+          <label class="chip"><input type="checkbox" id="f-correo"> Con correo</label>
+          <label class="chip"><input type="checkbox" id="f-nombre"> Nombre fácil de buscar</label>
+        </div>
+      </form>
+
+      <div class="lista-cabeza">
+        <p id="conteo" aria-live="polite"></p>
+        <div class="lista-cabeza__acciones">
+          <button class="boton boton--suave" id="btn-csv" type="button">Exportar CSV</button>
+          <button class="boton boton--suave" id="btn-exportar" type="button">Guardar progreso</button>
+          <label class="boton boton--suave">Cargar progreso<input id="in-importar" type="file" accept="application/json" hidden></label>
+        </div>
+      </div>
+
+      <div id="lista" class="lista" role="list"></div>
+      <div id="centinela" class="centinela" aria-hidden="true"></div>
+    </section>
+
+    <!-- ======================= AGENDA ======================= -->
+    <section class="vista" id="vista-agenda" hidden>
+      <div class="hoja-vista">
+        <h2 class="titulo-vista">La semana</h2>
+        <p class="nota-vista">La cita tiene que caer en esta misma semana para que el cliente no se enfríe. Las rellamadas vencidas salen primero.</p>
+        <div id="vencidas"></div>
+        <div id="semana" class="semana"></div>
+      </div>
+    </section>
+
+    <!-- ======================= GUION ======================= -->
+    <section class="vista" id="vista-guion" hidden>
+      <div class="hoja-vista" id="guion"></div>
+    </section>
+
+    <!-- ======================= PLANES ======================= -->
+    <section class="vista" id="vista-planes" hidden>
+      <div class="hoja-vista" id="planes"></div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p id="pie-fuente"></p>
+    <p>Antes de llamar, revisa que el número no esté en el <a href="https://repep.profeco.gob.mx/" target="_blank" rel="noopener">REPEP de PROFECO</a>. Si está inscrito, no se llama.</p>
+  </footer>
+
+  <!-- Ficha de un negocio: hoja inferior en celular, panel lateral en escritorio -->
+  <dialog id="ficha" class="ficha" aria-labelledby="ficha-nombre">
+    <div class="ficha__agarradera" aria-hidden="true"></div>
+    <div id="ficha-contenido"></div>
+  </dialog>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+  <script src="data/leads.js"></script>
+  <script src="data/google.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
