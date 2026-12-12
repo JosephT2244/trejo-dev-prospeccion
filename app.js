@@ -99,7 +99,7 @@
 
   /* Respuestas cuando sale el tema del dinero: primero el valor, luego la cifra, y siempre sin presión. */
   const PRECIOS = [
-    ["¿Cuánto cuesta?", "Qué bueno que lo pregunta. Le comento que lo nuestro es un servicio profesional: no es una plantilla ni algo genérico, es una página diseñada a la medida de su negocio, con su dominio propio, hosting seguro y correo con el nombre del negocio. El primer año, con todo incluido y la página hecha, queda en $2,034 más IVA. Y lo mejor es que primero la ve, y solo si le encanta hablamos de pagar. ¿Le parece si se la enseñamos mañana a las {hora}?"],
+    ["¿Cuánto cuesta?", "Qué bueno que lo pregunta. Le comento que lo nuestro es un servicio profesional: no es una plantilla ni algo genérico, es una página diseñada a la medida de su negocio, con su dominio propio, hosting seguro y correo con el nombre del negocio. El primer año, con todo incluido y la página hecha, queda en $2,034 más IVA. Eso es menos de 6 pesos al día, menos que un refresco, por tener su negocio abierto en internet las 24 horas. Y lo mejor es que primero la ve, y solo si le encanta hablamos de pagar. ¿Le parece si se la enseñamos mañana a las {hora}?"],
     ["Está muy caro", "Le entiendo, y qué bueno que me lo dice. Fíjese que la diferencia está en que es un trabajo profesional: una página hecha especialmente para su negocio, que se ve impecable en el celular y le da a sus clientes la confianza de un negocio serio. Con que un solo cliente nuevo lo encuentre por Google y le compre, la inversión del año ya se pagó. Y verla no le cuesta nada: si gusta, primero la conoce y luego decidimos juntos la opción que mejor le acomode."],
     ["Ahorita no tengo dinero", "Claro, lo entiendo perfectamente, hay temporadas más apretadas que otras. Por eso le proponemos verla sin ningún compromiso: no paga nada por conocerla. Así, cuando usted esté listo, ya sabe exactamente lo profesional que va a quedar su negocio en internet y cuánto es la inversión. ¿Le parece si la vemos esta semana y usted decide con calma?"],
     ["¿Hay que pagar cada año?", "Sí, y le explico por qué: el primer año incluye el diseño y la creación de su página. Desde el segundo año ya solo se renueva lo que la mantiene en línea y funcionando de forma profesional, que es su dominio, el hosting seguro y su correo: $1,718 más IVA al año. Es como la renta de su local, pero en internet, abierto todo el día y con clientes que llegan solos."],
@@ -846,7 +846,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const yo = esc(a.nombre || "[tu nombre]");
     const ag = esc(a.agencia || "[tu agencia]");
     const ci = esc(a.ciudad || "[tu ciudad]");
-    const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{hora}", "las 11").replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
+    const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{hora}", "11").replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
     $("#guion").innerHTML = `
       <h2 class="titulo-vista">El guion</h2>
       <p class="nota-vista">En la primera llamada no se vende la página: se consigue la cita, y la cita cae en esta misma semana. En la videollamada se enseña el demo y ahí se cierra. Llamas con algo que ya está hecho para ellos: no estás pidiendo un favor, estás llevando un regalo.</p>
@@ -925,7 +925,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </div>
 
       <h2 class="titulo-vista" style="font-size:var(--t-l)">Cuando sale el tema del dinero</h2>
-      <p class="nota-vista">Habla del precio con orgullo y con calma, nunca disculpándote. Recalca que es un servicio profesional, hecho a la medida. Primero lo que gana el cliente, luego la cifra, siempre por año y nunca por mes, y recuérdale que verla no le cuesta nada.</p>
+      <p class="nota-vista">Habla del precio con orgullo y con calma, nunca disculpándote. Recalca que es un servicio profesional, hecho a la medida. Primero lo que gana el cliente, luego la cifra, siempre por año (o «menos de 6 pesos al día») y nunca por mes, y recuérdale que verla no le cuesta nada.</p>
       <div class="objeciones">
         ${PRECIOS.map(([o, r]) => `<details class="objecion objecion--precio"><summary>«${esc(o)}»</summary><p>${sust(r)}</p></details>`).join("")}
       </div>
