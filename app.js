@@ -84,22 +84,22 @@
   const LLAMADAS = new Set(["nocontesto", "rellamar", "cita", "demo", "vendido", "descartado"]);
 
   const OBJECIONES_BASE = [
-    ["No me interesa", "Claro, lo entiendo, y no le quiero quitar su tiempo. Nada más le comento que la página ya la tenemos hecha con el nombre de su negocio. Si gusta, se la enseñamos en unos 10 minutos, sin compromiso, y si no le convence no pasa nada. ¿Le parece si la vemos mañana a las {hora}? (Si vuelve a decir que no, agradece con amabilidad y márcalo como «No le interesa».)"],
+    ["No me interesa", "Claro, lo entiendo, y no le quiero quitar su tiempo. Nada más le comento que la página ya la tenemos hecha con el nombre de su negocio. Si gusta, se la enseñamos en unos 10 minutos, sin compromiso, y si no le convence no pasa nada. ¿Le parece si la vemos {opcion1}? (Si vuelve a decir que no, agradece con amabilidad y márcalo como «No le interesa».)"],
     ["Ya tengo Facebook", "Ah, qué bien, eso ayuda mucho. Fíjese que lo que hemos visto es que cuando alguien busca «{giro} cerca de mí» en Google, Facebook casi no aparece, y una página sí. La idea no es reemplazar su Facebook, sino conectarlo todo con su WhatsApp. Si gusta, le enseñamos cómo quedaría."],
     ["Mi sobrino o un conocido me la hace", "Ah, qué bueno que tenga quien le ayude. Si gusta, de todos modos le enseñamos la que le preparamos, para que tenga con qué comparar. Si la de él le gusta más, con toda confianza, sin ningún compromiso."],
-    ["Mándame información por WhatsApp", "Claro, con mucho gusto. Nada más le comento que es mucho más fácil verla juntos unos minutos, porque así le podemos hacer cambios al momento. Si le acomoda, la vemos mañana a las {hora} y le mandamos el enlace por WhatsApp. (Manda el enlace solo después de agendar.)"],
+    ["Mándame información por WhatsApp", "Claro, con mucho gusto. Nada más le comento que es mucho más fácil verla juntos unos minutos, porque así le podemos hacer cambios al momento. Si le acomoda, la vemos {opcion1} y le mandamos el enlace por WhatsApp. (Manda el enlace solo después de agendar.)"],
     ["No tengo tiempo", "Claro, entiendo que está muy ocupado. Por eso pensamos en algo cortito, unos 10 minutos por videollamada desde su celular. ¿Qué le quedaría mejor, temprano o ya en la tarde?"],
     ["Ya tengo página", "Ah, qué bien. ¿Y le ha funcionado, le llegan clientes por ahí? Si gusta, le enseñamos una versión renovada para que la compare con la suya: cómo se ve en el celular, qué tan rápido carga y si sus clientes le pueden escribir por WhatsApp. Si se queda con la suya, no hay ningún problema."],
     ["¿Quién eres? ¿Es una estafa?", "Claro, es muy válido preguntar. Somos {agencia}, de {ciudad}. No le vamos a pedir ningún dato ni ningún pago: primero ve la página y, solo si le gusta, platicamos del precio, con factura."],
     ["Llámame después", "Claro, con gusto. ¿Qué día y a qué hora le quedaría mejor que le marquemos? (Anótalo en «Volver a llamar» y llama a esa hora exacta.)"],
     ["Lo tengo que consultar con mi socio o mi esposa", "Claro, me parece muy bien. Si gusta, se pueden conectar los dos a la videollamada, así la ven juntos y nos preguntan lo que necesiten."],
     ["Ahorita no, es temporada baja", "Claro, lo entiendo. Justo por eso podría ser buen momento: la página se prepara con calma y, cuando llegue la temporada fuerte, ya lo pueden encontrar en Google. Si gusta, se la enseñamos esta semana."],
-    ["Ya me han llamado otros", "Ah, me imagino. La diferencia es que nosotros ya le preparamos la página, entonces usted solo la ve y decide si le gusta. ¿Le parece si se la enseñamos mañana o el jueves?"],
+    ["Ya me han llamado otros", "Ah, me imagino. La diferencia es que nosotros ya le preparamos la página, entonces usted solo la ve y decide si le gusta. ¿Le parece si se la enseñamos {opcion1} o {opcion2}?"],
   ];
 
   /* Respuestas cuando sale el tema del dinero: primero el valor, luego la cifra, y siempre sin presión. */
   const PRECIOS = [
-    ["¿Cuánto cuesta?", "Qué bueno que lo pregunta. Le comento que lo nuestro es un servicio profesional: no es una plantilla ni algo genérico, es una página diseñada a la medida de su negocio, con su dominio propio, hosting seguro y correo con el nombre del negocio. Manejamos varios planes, según lo que necesite su negocio, y la opción para empezar, con todo incluido y la página hecha, queda en $2,034 más IVA el primer año. Eso es menos de 6 pesos al día, menos que un refresco, por tener su negocio abierto en internet las 24 horas. El costo final puede cambiar según lo que usted quiera agregarle, como más secciones, citas en línea o venta por internet, y eso lo vemos juntos. Y lo mejor es que primero la ve, y solo si le encanta hablamos de pagar. ¿Le parece si se la enseñamos mañana a las {hora}?"],
+    ["¿Cuánto cuesta?", "Qué bueno que lo pregunta. Le comento que lo nuestro es un servicio profesional: no es una plantilla ni algo genérico, es una página diseñada a la medida de su negocio, con su dominio propio, hosting seguro y correo con el nombre del negocio. Manejamos varios planes, según lo que necesite su negocio, y la opción para empezar, con todo incluido y la página hecha, queda en $2,034 más IVA el primer año. Eso es menos de 6 pesos al día, menos que un refresco, por tener su negocio abierto en internet las 24 horas. El costo final puede cambiar según lo que usted quiera agregarle, como más secciones, citas en línea o venta por internet, y eso lo vemos juntos. Y lo mejor es que primero la ve, y solo si le encanta hablamos de pagar. ¿Le parece si se la enseñamos {opcion1}?"],
     ["¿De qué depende el precio?", "Muy buena pregunta. Tenemos varios planes, desde una página para presentar su negocio hasta una tienda en línea o un sistema a la medida. El costo cambia según lo que su negocio necesite: cuántas secciones lleva, si quiere que sus clientes agenden citas o compren en línea, cuántos correos con su nombre necesita y si quiere funciones especiales, como inteligencia artificial. La opción para empezar arranca en $2,034 más IVA el primer año. En la videollamada le recomendamos el plan que mejor le queda, sin venderle de más."],
     ["Está muy caro", "Le entiendo, y qué bueno que me lo dice. Fíjese que la diferencia está en que es un trabajo profesional: una página hecha especialmente para su negocio, que se ve impecable en el celular y le da a sus clientes la confianza de un negocio serio. Con que un solo cliente nuevo lo encuentre por Google y le compre, la inversión del año ya se pagó. Y verla no le cuesta nada: si gusta, primero la conoce y luego decidimos juntos la opción que mejor le acomode."],
     ["Ahorita no tengo dinero", "Claro, lo entiendo perfectamente, hay temporadas más apretadas que otras. Por eso le proponemos verla sin ningún compromiso: no paga nada por conocerla. Así, cuando usted esté listo, ya sabe exactamente lo profesional que va a quedar su negocio en internet y cuánto es la inversión. ¿Le parece si la vemos esta semana y usted decide con calma?"],
@@ -155,7 +155,7 @@
       ["nota", "Confirmar baja mucho las citas que se caen."],
     ]],
     ["No se conectó a la cita", [
-      ["Tú", "¡Hola, don/doña [nombre]! Lo estuvimos esperando, pero entiendo que a veces se atraviesan cosas. ¿Le parece si la movemos a mañana a las [hora] o el [día] a las [hora]?"],
+      ["Tú", "¡Hola, don/doña [nombre]! Lo estuvimos esperando, pero entiendo que a veces se atraviesan cosas. ¿Le parece si la movemos a {opcion1} o {opcion2}?"],
       ["nota", "Sin reclamo. Dale dos opciones nuevas y anota la cita otra vez."],
     ]],
     ["Seguimiento después de la demo", [
@@ -840,6 +840,41 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
   }
 
   /* ---------------------------------------------------------------
+     Horarios libres para proponer la cita (salen de la agenda)
+     --------------------------------------------------------------- */
+  const HORAS_CITA = [10, 11, 12, 13, 16, 17, 18]; // de lunes a sábado
+  function horariosLibres() {
+    // Citas ya agendadas: no se propone nada a menos de una hora de ellas.
+    const ocupadas = Object.values(S.leads)
+      .filter((s) => s.cita && (s.estado === "cita" || s.estado === "demo"))
+      .map((s) => new Date(s.cita).getTime());
+    const libre = (d) => ocupadas.every((t) => Math.abs(t - d.getTime()) >= 60 * 60 * 1000);
+    const elegidos = [];
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    for (let i = 1; i <= 21 && elegidos.length < 2; i++) {
+      const dia = new Date(hoy); dia.setDate(hoy.getDate() + i);
+      if (dia.getDay() === 0) continue; // domingo no
+      if (elegidos.length && elegidos[0].toDateString() === dia.toDateString()) continue; // otro día
+      // La segunda opción va en la otra mitad del día que la primera (temprano / tarde).
+      const horas = elegidos.length ? HORAS_CITA.filter((h) => (h >= 14) !== (elegidos[0].getHours() >= 14)) : HORAS_CITA;
+      for (const h of horas) {
+        const d = new Date(dia); d.setHours(h);
+        if (libre(d)) { elegidos.push(d); break; }
+      }
+    }
+    return elegidos;
+  }
+  function horarioTexto(d) {
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const dias = Math.round((new Date(d).setHours(0, 0, 0, 0) - hoy) / 86400000);
+    const nombre = d.toLocaleDateString("es-MX", { weekday: "long" });
+    const dia = dias === 1 ? "mañana" : dias < 7 ? `el ${nombre}` : `el ${nombre} ${d.getDate()}`;
+    const h = d.getHours(), h12 = h > 12 ? h - 12 : h;
+    const hora = h12 === 1 ? "a la 1" : `a las ${h12}`;
+    return `${dia} ${hora}${h >= 13 ? " de la tarde" : ""}`;
+  }
+
+  /* ---------------------------------------------------------------
      Guion
      --------------------------------------------------------------- */
   function pintarGuion() {
@@ -847,7 +882,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const yo = esc(a.nombre || "[tu nombre]");
     const ag = esc(a.agencia || "[tu agencia]");
     const ci = esc(a.ciudad || "[tu ciudad]");
-    const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{hora}", "11").replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
+    const [op1 = "otro día que le acomode", op2 = "otro día que le acomode"] = horariosLibres().map(horarioTexto);
+    const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{opcion1}", op1).replaceAll("{opcion2}", op2).replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
     $("#guion").innerHTML = `
       <h2 class="titulo-vista">El guion</h2>
       <p class="nota-vista">En la primera llamada no se vende la página: se consigue la cita, y la cita cae en esta misma semana. En la videollamada se enseña el demo y ahí se cierra. Llamas con algo que ya está hecho para ellos: no estás pidiendo un favor, estás llevando un regalo.</p>
@@ -900,7 +936,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
 
       <section class="guion-paso">
         <h3>3. Propón la cita</h3>
-        <blockquote><p><b>Tú:</b> «¿Cree que podríamos agendar una videollamada cortita, de unos 10 minutos, para mostrársela? Podría ser mañana a las 11 o, si le acomoda mejor, el jueves a las 5.»</p></blockquote>
+        <blockquote><p><b>Tú:</b> «¿Cree que podríamos agendar una videollamada cortita, de unos 10 minutos, para mostrársela? Podría ser ${op1} o, si le acomoda mejor, ${op2}.»</p></blockquote>
+        <p class="nota-vista">Estos horarios salen de tu agenda: son los dos primeros espacios libres a partir de mañana, uno temprano y otro en la tarde. Cambian solos cuando agendas una cita.</p>
         <ul>
           <li>Ofrece dos opciones concretas de esta semana, para que solo tenga que elegir.</li>
           <li><b>Cuando diga que sí:</b> «Muchísimas gracias. ¿A qué número de WhatsApp le podemos mandar el enlace? Entonces quedamos el [día] a las [hora]. Que tenga muy buen día». Mándale la confirmación desde la ficha con el botón.</li>
