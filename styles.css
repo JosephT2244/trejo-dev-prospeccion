@@ -309,6 +309,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 4r
 .etiqueta--vendido { background: var(--nopal); border-color: var(--nopal); color: #fff; }
 .etiqueta--cita { background: var(--cempasuchil); border-color: var(--cempasuchil); color: var(--anil); }
 .etiqueta--descartado { opacity: .7; }
+.etiqueta--completa { background: var(--turquesa); border-color: var(--turquesa); color: var(--anil); font-weight: 700; }
 
 .boleto__acciones { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .15rem; }
 .accion {

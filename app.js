@@ -296,7 +296,7 @@
   /* ---------------------------------------------------------------
      Filtros
      --------------------------------------------------------------- */
-  const F = { sector: "", q: "", entidad: "", municipio: "", estado: "", orden: "p", min: 0, sinweb: false, correo: false, nombre: false, prioridad: true };
+  const F = { sector: "", q: "", entidad: "", municipio: "", estado: "", orden: "c", min: 0, sinweb: false, correo: false, nombre: false, prioridad: true };
 
   // Regiones que el equipo trabaja primero (las manda el script en META.prioridad).
   const PRIORIDAD = META.prioridad || ["Hidalgo", "Ciudad de México"];
@@ -335,6 +335,16 @@
     aplicarFiltros();
   }
 
+  /* Qué tan completa está la ficha para hacer la página sin pedirle nada al cliente.
+     Teléfono 25, correo 25, nombre propio 20, dirección con número y CP 15, razón social 10, plaza o edificio 5. */
+  function completitud(l) {
+    if (l._c != null) return l._c;
+    const dir = /\d/.test(l.d.split(",")[0]) && /CP \d{5}/.test(l.d);
+    l._c = (l.t ? 25 : 0) + (l.x ? 25 : 0) + (!l.g ? 20 : 0) + (dir ? 15 : 0) + (l.r ? 10 : 0) + (l.pc ? 5 : 0);
+    return l._c;
+  }
+  const fichaCompleta = (l) => completitud(l) >= 85; // teléfono, correo, nombre propio y dirección completa
+
   function aplicarFiltros() {
     const qq = normTxt(F.q).trim();
     filtrados = LEADS.filter((l) => {
@@ -356,11 +366,12 @@
       o === "n" ? a.n.localeCompare(b.n, "es")
       : o === "e" ? ORDEN_TAM[b.e] - ORDEN_TAM[a.e] || b._p - a._p
       : o === "reciente" ? (stLeer(b.i).ts || 0) - (stLeer(a.i).ts || 0)
+      : o === "c" ? fichaCompleta(b) - fichaCompleta(a) || (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || completitud(b) - completitud(a)
       : (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || b.fl - a.fl);
     pintados = 0;
     $("#lista").innerHTML = "";
     pintarMas();
-    $("#conteo").innerHTML = `<b>${num(filtrados.length)}</b> negocios${F.sector ? " de " + esc(SECTORES[F.sector].carta) : ""}${F.municipio ? " en " + esc(F.municipio) + "," : ""}${F.entidad ? " en " + esc(F.entidad) : ""}, ordenados por ${o === "p" && F.prioridad ? "Hidalgo y CDMX primero, luego puntuación" : ({ p: "puntuación", n: "nombre", e: "tamaño", reciente: "último movimiento" })[o]}`;
+    $("#conteo").innerHTML = `<b>${num(filtrados.length)}</b> negocios${F.sector ? " de " + esc(SECTORES[F.sector].carta) : ""}${F.municipio ? " en " + esc(F.municipio) + "," : ""}${F.entidad ? " en " + esc(F.entidad) : ""}, ordenados por ${o === "c" ? `ficha completa primero${F.prioridad ? ", luego Hidalgo y CDMX" : ""} y puntuación (${num(filtrados.filter(fichaCompleta).length)} con ficha completa)` : o === "p" && F.prioridad ? "Hidalgo y CDMX primero, luego puntuación" : ({ p: "puntuación", n: "nombre", e: "tamaño", reciente: "último movimiento" })[o]}`;
     pintarPanorama();
   }
 
@@ -493,7 +504,7 @@
           <h3 class="boleto__nombre">${esc(l.n)}</h3>
           <p class="boleto__lugar">${esc(SECTORES[l.s].carta)} en ${esc([l.co, l.mu, l.es].filter(Boolean).join(", "))}</p>
         </div>
-        <div class="etiquetas">${etiquetaWeb(l)}${etiquetaEstado(s)}<span class="etiqueta">${esc(l.e)} personas</span>${resenas}${l.fl >= 80 ? '<span class="etiqueta">Mucho flujo</span>' : ""}</div>
+        <div class="etiquetas">${fichaCompleta(l) ? '<span class="etiqueta etiqueta--completa" title="Tiene teléfono, correo, nombre propio y dirección completa">Ficha completa</span>' : ""}${etiquetaWeb(l)}${etiquetaEstado(s)}<span class="etiqueta">${esc(l.e)} personas</span>${resenas}${l.fl >= 80 ? '<span class="etiqueta">Mucho flujo</span>' : ""}</div>
         <p class="boleto__resumen">${esc(flujoTexto(l))} ${esc(trato(l))}</p>
         <div class="boleto__acciones">
           ${l.t ? `<a class="accion accion--llamar" href="tel:+52${l.t}" data-llamar="${l.i}">${SVG.tel}${telBonito(l.t)}</a>
