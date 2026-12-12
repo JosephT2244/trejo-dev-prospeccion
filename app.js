@@ -842,7 +842,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
   /* ---------------------------------------------------------------
      Horarios libres para proponer la cita (salen de la agenda)
      --------------------------------------------------------------- */
-  const HORAS_CITA = [15, 16, 17, 18, 19, 20]; // de 3 a 8, de lunes a sábado
+  const HORAS_CITA = [15, 16, 17, 18, 19, 20]; // de 3 a 8, todos los días
   function horariosLibres() {
     // Citas ya agendadas: no se propone nada a menos de una hora de ellas.
     const ocupadas = Object.values(S.leads)
@@ -853,7 +853,6 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     for (let i = 1; i <= 21 && elegidos.length < 2; i++) {
       const dia = new Date(hoy); dia.setDate(hoy.getDate() + i);
-      if (dia.getDay() === 0) continue; // domingo no
       if (elegidos.length && elegidos[0].toDateString() === dia.toDateString()) continue; // otro día
       // La segunda opción va otro día y, si se puede, a otra hora que la primera.
       const horas = elegidos.length ? [...HORAS_CITA.filter((h) => h !== elegidos[0].getHours()), elegidos[0].getHours()] : HORAS_CITA;
