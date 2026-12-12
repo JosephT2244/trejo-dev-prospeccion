@@ -38,3 +38,12 @@ Guarda lo ya consultado y no repite consultas, así que se puede correr por part
 
 - Datos: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE), noviembre de 2026. Son de libre uso citando la fuente.
 - Antes de llamar, revisa el **REPEP de PROFECO**. Si el número está inscrito, no se llama.
+
+## Publicación
+
+La página está en https://josepht2244.github.io/trejo-dev-prospeccion/ y GitHub Pages la sirve desde la rama `gh-pages`. Para publicar cambios, sube las dos ramas:
+
+```
+git push origin main
+git push origin main:gh-pages
+```
