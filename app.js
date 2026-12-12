@@ -798,37 +798,44 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
         <ul>
           <li><b>Sonríe al marcar.</b> Por teléfono se oye. Habla un poco más lento de lo normal y con volumen firme.</li>
           <li><b>Usa su nombre</b> en cuanto lo sepas, dos o tres veces en la llamada. A todos nos gusta oír el nuestro.</li>
-          <li><b>Afirma, no preguntes con miedo.</b> «Le llamo porque ya le hicimos algo», no «¿no le molesto?».</li>
-          <li><b>Después de proponer la cita, calla.</b> El primero que habla pierde. Deja que conteste.</li>
+          <li><b>Ve paso a paso.</b> Primero confirmas que es el negocio, luego pides al encargado y hasta después dices qué ofreces. Nunca sueltes todo de golpe.</li>
+          <li><b>Después de proponer la cita, deja que conteste con calma.</b> No llenes el silencio.</li>
         </ul>
       </section>
 
       <section class="guion-paso">
-        <h3>1. Llega al que decide</h3>
-        <blockquote>«¡Buenos días! ¿Qué tal? Habla ${yo}, de ${ag}. Oiga, ¿me comunica con el dueño o con el encargado, por favor? Es sobre algo que ya le preparamos para el negocio.»</blockquote>
+        <h3>1. Saluda y pide al encargado</h3>
+        <blockquote>
+          <p><b>Tú:</b> «Buenos días, ¿hablo con [nombre del negocio]?»</p>
+          <p><b>Contestan:</b> «Sí, dígame.»</p>
+          <p><b>Tú:</b> «Qué tal, buenos días. Mi nombre es ${yo} y le hablo de ${ag}. Oiga, quería ver si sería posible hablar con el encargado o con el dueño, por favor.»</p>
+        </blockquote>
         <ul>
-          <li><b>Si te preguntan el motivo:</b> «Le hicimos una página web de muestra con el nombre de su negocio y se la quiero enseñar. Son 10 minutos. ¿Con quién tengo el gusto?».</li>
-          <li><b>Si no está:</b> «Sin problema. ¿A qué hora lo encuentro con calma? ¿Y cómo se llama, para preguntar por él?». Anota el nombre en la ficha y marca «Volver a llamar» con esa hora.</li>
-          <li>Trata a quien contesta como aliado: dale las gracias por su nombre. No le dejes el mensaje: él no decide.</li>
+          <li><b>Si te preguntan de qué se trata:</b> «Claro. Somos de ${ag}, aquí en ${ci}, y nos gustaría ofrecerle algo que preparamos para el negocio. Es algo breve. ¿Se encontrará el encargado?».</li>
+          <li><b>Si no está:</b> «Ah, muy bien, no se preocupe. ¿Más o menos a qué hora lo podría encontrar? ¿Y me podría decir su nombre, para preguntar por él?». Luego: «Muchas gracias, muy amable». Anota el nombre en la ficha y marca «Volver a llamar» con esa hora.</li>
+          <li>Trata con el mismo respeto a quien contesta: muchas veces es quien te pasa con el dueño. Pero no le dejes la propuesta a él, porque él no decide.</li>
         </ul>
       </section>
 
       <section class="guion-paso">
-        <h3>2. El gancho (20 segundos)</h3>
-        <blockquote>«Don/Doña [nombre], mucho gusto. Voy a ser breve porque sé que está ocupado. Somos ${ag}, de ${ci}, y hacemos páginas web para negocios como el suyo. Le cuento por qué le llamo: busqué su giro en Google y salen otros negocios, pero el suyo no, y la verdad es una lástima, porque [algo bueno y real: su ubicación, sus años, lo que ofrece]. Así que nos adelantamos: <b>ya le hicimos una página con el nombre de su negocio y solo quiero enseñársela.</b> No le voy a vender nada por teléfono.»</blockquote>
+        <h3>2. Preséntate con el encargado</h3>
+        <blockquote>
+          <p><b>Tú:</b> «Buenos días, ¿con quién tengo el gusto?… Mucho gusto, don/doña [nombre]. Mi nombre es ${yo}, de ${ag}. No le quito mucho tiempo.»</p>
+          <p><b>Tú:</b> «Le platico: nosotros hacemos páginas web para negocios aquí en ${ci}. Estuvimos viendo que cuando la gente busca [su giro] en Google aparecen otros negocios, pero el suyo todavía no. Entonces nos tomamos la libertad de <b>prepararle una página de muestra con el nombre de su negocio</b>, y nos gustaría mucho poder enseñársela, sin ningún compromiso.»</p>
+        </blockquote>
         <ul>
-          <li>El elogio tiene que ser verdadero y concreto. Sácalo de la ficha: los años en el DENUE, la zona, lo que venden.</li>
-          <li>Usa el dato del mercado de la ficha: «En ${ci} casi ningún [giro] tiene página: usted sería de los primeros».</li>
+          <li>Si encaja, agrega un comentario amable y verdadero: «Nos llamó la atención porque [tiene muchos años / está en muy buena zona / lo que venden]». Sácalo de la ficha.</li>
+          <li>El dato del mercado de la ficha también ayuda: «Aquí en ${ci} todavía muy pocos [giro] tienen página».</li>
         </ul>
       </section>
 
       <section class="guion-paso">
-        <h3>3. Cierra la cita</h3>
-        <blockquote>«Son 10 minutos por videollamada, desde su celular. ¿Qué le acomoda más, mañana a las 11 o el jueves a las 5?»</blockquote>
+        <h3>3. Propón la cita</h3>
+        <blockquote><p><b>Tú:</b> «¿Cree que podríamos agendar una videollamada cortita, de unos 10 minutos, para mostrársela? Podría ser mañana a las 11 o, si le acomoda mejor, el jueves a las 5.»</p></blockquote>
         <ul>
-          <li>Siempre dos opciones concretas de esta semana. Nunca «¿cuándo puede?».</li>
-          <li><b>Cuando diga que sí:</b> «¡Perfecto! ¿A qué WhatsApp le mando el enlace? Entonces quedamos el [día] a las [hora]. Va a ver que le va a gustar.». Mándale la confirmación desde la ficha con el botón.</li>
-          <li>Si duda, vuelve al regalo: «Usted no arriesga nada: ya está hecha, nomás la ve».</li>
+          <li>Ofrece dos opciones concretas de esta semana, para que solo tenga que elegir.</li>
+          <li><b>Cuando diga que sí:</b> «Muchísimas gracias. ¿A qué número de WhatsApp le podemos mandar el enlace? Entonces quedamos el [día] a las [hora]. Que tenga muy buen día». Mándale la confirmación desde la ficha con el botón.</li>
+          <li><b>Si duda:</b> «No se preocupe, la idea es solamente que la vea. Si no le convence, no pasa nada».</li>
         </ul>
       </section>
 
