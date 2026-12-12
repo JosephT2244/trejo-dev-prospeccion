@@ -842,7 +842,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
   /* ---------------------------------------------------------------
      Horarios libres para proponer la cita (salen de la agenda)
      --------------------------------------------------------------- */
-  const HORAS_CITA = [10, 11, 12, 13, 16, 17, 18]; // de lunes a sábado
+  const HORAS_CITA = [15, 16, 17, 18, 19, 20]; // de 3 a 8, de lunes a sábado
   function horariosLibres() {
     // Citas ya agendadas: no se propone nada a menos de una hora de ellas.
     const ocupadas = Object.values(S.leads)
@@ -855,8 +855,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       const dia = new Date(hoy); dia.setDate(hoy.getDate() + i);
       if (dia.getDay() === 0) continue; // domingo no
       if (elegidos.length && elegidos[0].toDateString() === dia.toDateString()) continue; // otro día
-      // La segunda opción va en la otra mitad del día que la primera (temprano / tarde).
-      const horas = elegidos.length ? HORAS_CITA.filter((h) => (h >= 14) !== (elegidos[0].getHours() >= 14)) : HORAS_CITA;
+      // La segunda opción va otro día y, si se puede, a otra hora que la primera.
+      const horas = elegidos.length ? [...HORAS_CITA.filter((h) => h !== elegidos[0].getHours()), elegidos[0].getHours()] : HORAS_CITA;
       for (const h of horas) {
         const d = new Date(dia); d.setHours(h);
         if (libre(d)) { elegidos.push(d); break; }
@@ -871,7 +871,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const dia = dias === 1 ? "mañana" : dias < 7 ? `el ${nombre}` : `el ${nombre} ${d.getDate()}`;
     const h = d.getHours(), h12 = h > 12 ? h - 12 : h;
     const hora = h12 === 1 ? "a la 1" : `a las ${h12}`;
-    return `${dia} ${hora}${h >= 13 ? " de la tarde" : ""}`;
+    return `${dia} ${hora}${h >= 19 ? " de la noche" : h >= 13 ? " de la tarde" : ""}`;
   }
 
   /* ---------------------------------------------------------------
@@ -937,7 +937,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       <section class="guion-paso">
         <h3>3. Propón la cita</h3>
         <blockquote><p><b>Tú:</b> «¿Cree que podríamos agendar una videollamada cortita, de unos 10 minutos, para mostrársela? Podría ser ${op1} o, si le acomoda mejor, ${op2}.»</p></blockquote>
-        <p class="nota-vista">Estos horarios salen de tu agenda: son los dos primeros espacios libres a partir de mañana, uno temprano y otro en la tarde. Cambian solos cuando agendas una cita.</p>
+        <p class="nota-vista">Estos horarios salen de tu agenda: son los dos primeros espacios libres a partir de mañana, entre las 3 y las 8, en días distintos. Cambian solos cuando agendas una cita.</p>
         <ul>
           <li>Ofrece dos opciones concretas de esta semana, para que solo tenga que elegir.</li>
           <li><b>Cuando diga que sí:</b> «Muchísimas gracias. ¿A qué número de WhatsApp le podemos mandar el enlace? Entonces quedamos el [día] a las [hora]. Que tenga muy buen día». Mándale la confirmación desde la ficha con el botón.</li>
