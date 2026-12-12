@@ -87,8 +87,6 @@
     ["No me interesa", "Claro, lo entiendo, y no le quiero quitar su tiempo. Nada más le comento que la página ya la tenemos hecha con el nombre de su negocio. Si gusta, se la enseñamos en unos 10 minutos, sin compromiso, y si no le convence no pasa nada. ¿Le parece si la vemos mañana a las {hora}? (Si vuelve a decir que no, agradece con amabilidad y márcalo como «No le interesa».)"],
     ["Ya tengo Facebook", "Ah, qué bien, eso ayuda mucho. Fíjese que lo que hemos visto es que cuando alguien busca «{giro} cerca de mí» en Google, Facebook casi no aparece, y una página sí. La idea no es reemplazar su Facebook, sino conectarlo todo con su WhatsApp. Si gusta, le enseñamos cómo quedaría."],
     ["Mi sobrino o un conocido me la hace", "Ah, qué bueno que tenga quien le ayude. Si gusta, de todos modos le enseñamos la que le preparamos, para que tenga con qué comparar. Si la de él le gusta más, con toda confianza, sin ningún compromiso."],
-    ["¿Cuánto cuesta?", "Claro. La más sencilla empieza en $2,034 más IVA el primer año, y ya incluye el dominio, el hosting y el correo. Aunque depende de lo que necesite su negocio, y eso se lo podemos explicar mejor con la página enfrente. ¿Le parece si se la enseñamos mañana a las {hora}?"],
-    ["Está muy caro / no tengo dinero", "Lo entiendo perfectamente. Para darle una idea, sale en unos $170 al mes, y la página está trabajando para usted todo el día. Si gusta, primero véala sin compromiso y ya con calma decide si le conviene."],
     ["Mándame información por WhatsApp", "Claro, con mucho gusto. Nada más le comento que es mucho más fácil verla juntos unos minutos, porque así le podemos hacer cambios al momento. Si le acomoda, la vemos mañana a las {hora} y le mandamos el enlace por WhatsApp. (Manda el enlace solo después de agendar.)"],
     ["No tengo tiempo", "Claro, entiendo que está muy ocupado. Por eso pensamos en algo cortito, unos 10 minutos por videollamada desde su celular. ¿Qué le quedaría mejor, temprano o ya en la tarde?"],
     ["Ya tengo página", "Ah, qué bien. ¿Y le ha funcionado, le llegan clientes por ahí? Si gusta, le enseñamos una versión renovada para que la compare con la suya: cómo se ve en el celular, qué tan rápido carga y si sus clientes le pueden escribir por WhatsApp. Si se queda con la suya, no hay ningún problema."],
@@ -97,6 +95,76 @@
     ["Lo tengo que consultar con mi socio o mi esposa", "Claro, me parece muy bien. Si gusta, se pueden conectar los dos a la videollamada, así la ven juntos y nos preguntan lo que necesiten."],
     ["Ahorita no, es temporada baja", "Claro, lo entiendo. Justo por eso podría ser buen momento: la página se prepara con calma y, cuando llegue la temporada fuerte, ya lo pueden encontrar en Google. Si gusta, se la enseñamos esta semana."],
     ["Ya me han llamado otros", "Ah, me imagino. La diferencia es que nosotros ya le preparamos la página, entonces usted solo la ve y decide si le gusta. ¿Le parece si se la enseñamos mañana o el jueves?"],
+  ];
+
+  /* Respuestas cuando sale el tema del dinero: primero el valor, luego la cifra, y siempre sin presión. */
+  const PRECIOS = [
+    ["¿Cuánto cuesta?", "Qué bueno que lo pregunta. Le va a sorprender: la página más completa para empezar queda en $2,034 más IVA todo el primer año, y ya trae su dominio propio, el hosting y su correo con el nombre del negocio. Eso es menos de 6 pesos al día, menos que un refresco, por tener su negocio abierto en internet las 24 horas. Y lo mejor es que primero la ve, y solo si le enamora hablamos de pagar. ¿Le parece si se la enseñamos mañana a las {hora}?"],
+    ["Está muy caro", "Le entiendo, y qué bueno que me lo dice. Déjeme ponérselo así: con que un solo cliente nuevo lo encuentre por Google y le compre, la página ya se pagó sola, y todo lo que llegue después es ganancia para usted. Además no paga nada por verla. Si gusta, primero se enamora de ella y luego decidimos juntos cuál opción le acomoda mejor."],
+    ["Ahorita no tengo dinero", "Claro, lo entiendo perfectamente, hay meses más apretados que otros. Por eso le proponemos verla sin ningún compromiso: no paga nada por conocerla. Así, cuando usted se sienta listo, ya sabe exactamente lo que va a tener y cuánto cuesta. ¿Le parece si la vemos esta semana y ya usted decide con calma?"],
+    ["¿Hay que pagar cada año?", "Sí, y le explico por qué conviene: el primer año incluye hacerle la página. Desde el segundo año ya solo se paga lo que la mantiene viva, el dominio con su nombre, el hosting y el correo: unos $143 al mes más IVA. Es como la renta de su local, pero en internet, y con clientes que llegan solos."],
+    ["¿Por qué tan barato? ¿Cuál es la trampa?", "Qué bueno que lo pregunta. No hay trampa: somos un equipo pequeño de aquí de {ciudad}, no tenemos oficinas caras ni vendedores, y la página se hace a la medida de su negocio. Por eso le podemos dar un precio justo. Y para que esté tranquilo, primero la ve terminada y, solo si le gusta, la publicamos, con factura."],
+    ["¿Tengo que pagar por adelantado?", "No, para nada. Primero le enseñamos la página, usted nos dice qué cambiarle y la dejamos a su gusto. Ya que la apruebe, se hace el pago y la publicamos con su dominio. Usted no arriesga ni un peso por verla."],
+    ["Wix o Facebook me salen gratis", "Sí, son buenas herramientas. La diferencia es que ahí tendría que hacerla usted, aprender a moverle y dedicarle sus horas, y las versiones gratis llevan anuncios y el nombre de ellos. Con nosotros usted no mueve un dedo: le entregamos una página hecha para su negocio, con su propio dominio y lista para que le escriban por WhatsApp. Usted sigue atendiendo su negocio y nosotros nos encargamos del resto."],
+    ["¿Y si quiero vender por internet?", "¡Qué buena idea! Para eso tenemos la tienda en línea: sus clientes ven sus productos, los pagan con tarjeta y a usted le llega el pedido. Empieza desde $5,121 más IVA el primer año. Si gusta, en la videollamada le enseñamos cómo se vería con sus productos y vemos si le conviene empezar con la página y crecer a tienda después."],
+  ];
+
+  /* Situaciones de la llamada. Cada línea es [quién habla, qué dice]; "nota" es un consejo para ti. */
+  const CASOS = [
+    ["Contesta directamente el dueño", [
+      ["Tú", "Buenos días, ¿hablo con [nombre del negocio]?"],
+      ["Contestan", "Sí, soy el dueño, ¿qué se le ofrece?"],
+      ["Tú", "Ah, qué gusto, justo con usted quería platicar. ¿Con quién tengo el gusto?… Mucho gusto, don/doña [nombre]. Mi nombre es [tu nombre], de {agencia}. No le quito mucho tiempo."],
+      ["nota", "Sigue con el paso 2, «Preséntate con el encargado»."],
+    ]],
+    ["Quien contesta no te quiere pasar", [
+      ["Contestan", "Está ocupado. ¿De parte de quién? ¿Para qué es?"],
+      ["Tú", "De parte de [tu nombre], de {agencia}. Le preparamos una página web de muestra al negocio y nos gustaría enseñársela al encargado. No es una venta por teléfono, es algo breve."],
+      ["Tú", "¿Me podría decir a qué hora lo encuentro más desocupado? Y disculpe, ¿con quién tengo el gusto? Muchas gracias, [nombre], muy amable."],
+      ["nota", "La próxima vez pregunta por el dueño por su nombre y menciona a quien te atendió: «Ya había hablado con [nombre]»."],
+    ]],
+    ["Te contestan con prisa", [
+      ["Contestan", "Ahorita estoy atendiendo, ¿qué pasó?"],
+      ["Tú", "Uy, perdón, no le quito tiempo. Solo le comento muy rápido: le preparamos una página web al negocio y nos gustaría enseñársela. ¿A qué hora le puedo marcar con más calma, hoy en la tarde o mañana temprano?"],
+      ["nota", "Agenda «Volver a llamar» con esa hora y respétala."],
+    ]],
+    ["Te piden que mandes un correo o dejes tu número", [
+      ["Contestan", "Mándenos un correo / déjeme su número y él le marca."],
+      ["Tú", "Claro, con mucho gusto. Nada más que, como es una página que ya le hicimos, es mucho más fácil enseñársela que explicarla. ¿Qué día está el encargado para marcarle yo y no hacerle perder tiempo?"],
+      ["nota", "Si insisten, manda el correo desde la ficha, pero anota volver a llamar en dos días."],
+    ]],
+    ["Buzón de voz o no contestan", [
+      ["Tú", "Buenas tardes, le habla [tu nombre], de {agencia}. Le preparamos una página web de muestra a [nombre del negocio] y nos encantaría enseñársela. Le vuelvo a marcar mañana. ¡Que tenga muy buen día!"],
+      ["nota", "Mensaje corto, menos de 20 segundos. Marca «No contestó» y vuelve a intentar otro día a otra hora. Después de 3 intentos, pasa al siguiente."],
+    ]],
+    ["Número equivocado o el negocio ya cerró", [
+      ["Tú", "Ah, una disculpa por la molestia, que tenga muy buen día."],
+      ["nota", "Márcalo como «No le interesa» y escribe en la nota «número equivocado» o «cerró», para no volver a marcarle."],
+    ]],
+    ["Le marcas a la hora que te dijeron", [
+      ["Tú", "Buenos días, habla [tu nombre], de {agencia}. Quedé de marcarle hoy a esta hora para platicar con el encargado. ¿Se encontrará?"],
+      ["nota", "Recordarle que quedaron le da confianza: ya no eres una llamada fría."],
+    ]],
+    ["El negocio ya tiene página, pero vieja", [
+      ["Tú", "Estuvimos viendo su página y nos gustó mucho lo que ofrecen. Notamos que en el celular se ve un poco difícil de usar, y hoy casi todos los clientes buscan desde el celular. Por eso le preparamos una versión renovada, para que la compare con la suya. ¿Le gustaría verla?"],
+      ["nota", "Nunca critiques la página actual: a lo mejor la hizo un familiar. Habla de lo que gana con la nueva."],
+    ]],
+    ["Confirmar la cita un día antes (WhatsApp)", [
+      ["Tú", "¡Buenas tardes, don/doña [nombre]! Le escribe [tu nombre], de {agencia}. Solo para confirmarle nuestra videollamada de mañana a las [hora], para enseñarle la página de [nombre del negocio]. Aquí le dejo el enlace: [enlace]. ¡Nos vemos!"],
+      ["nota", "Confirmar baja mucho las citas que se caen."],
+    ]],
+    ["No se conectó a la cita", [
+      ["Tú", "¡Hola, don/doña [nombre]! Lo estuvimos esperando, pero entiendo que a veces se atraviesan cosas. ¿Le parece si la movemos a mañana a las [hora] o el [día] a las [hora]?"],
+      ["nota", "Sin reclamo. Dale dos opciones nuevas y anota la cita otra vez."],
+    ]],
+    ["Seguimiento después de la demo", [
+      ["Tú", "¡Hola, don/doña [nombre]! Le escribe [tu nombre], de {agencia}. ¿Qué le pareció la página? Ya le hicimos los cambios que nos pidió y quedó muy bonita. Si gusta, la dejamos publicada esta semana con su dominio."],
+      ["nota", "Escríbele dos o tres días después de la demo. Si no responde, un segundo mensaje a la semana y ahí lo dejas."],
+    ]],
+    ["Dijo que sí: siguientes pasos", [
+      ["Tú", "¡Qué gusto! Va a quedar muy bonita. Le explico lo que sigue: le mandamos por WhatsApp los datos para el pago y la factura, usted nos manda las fotos y los textos que quiera cambiar, y en unos días se la entregamos publicada con su dominio."],
+      ["nota", "Márcalo como «Vendido» y avísale a Joseph ese mismo día."],
+    ]],
   ];
 
   /* ---------------------------------------------------------------
@@ -851,7 +919,18 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
         </ol>
       </section>
 
-      <h2 class="titulo-vista" style="font-size:var(--t-l)">Objeciones</h2>
+      <h2 class="titulo-vista" style="font-size:var(--t-l)">Situaciones de la llamada</h2>
+      <div class="objeciones">
+        ${CASOS.map(([t, lineas]) => `<details class="objecion caso"><summary>${esc(t)}</summary>${lineas.map(([q, x]) => q === "nota" ? `<p class="caso__nota">${sust(x)}</p>` : `<p><b>${esc(q)}:</b> «${sust(x)}»</p>`).join("")}</details>`).join("")}
+      </div>
+
+      <h2 class="titulo-vista" style="font-size:var(--t-l)">Cuando sale el tema del dinero</h2>
+      <p class="nota-vista">Habla del precio con orgullo y con calma, nunca disculpándote. Primero lo que gana el cliente, luego la cifra, y siempre recuérdale que verla no le cuesta nada.</p>
+      <div class="objeciones">
+        ${PRECIOS.map(([o, r]) => `<details class="objecion objecion--precio"><summary>«${esc(o)}»</summary><p>${sust(r)}</p></details>`).join("")}
+      </div>
+
+      <h2 class="titulo-vista" style="font-size:var(--t-l)">Otras objeciones</h2>
       <div class="objeciones">
         ${OBJECIONES_BASE.map(([o, r]) => `<details class="objecion"><summary>«${esc(o)}»</summary><p>${sust(r)}</p></details>`).join("")}
         ${S.objeciones.map((x, i) => `<details class="objecion objecion--propia"><summary>«${esc(x.o)}»</summary><p>${esc(x.r)} <button class="boton boton--suave" type="button" data-borrar-obj="${i}">Borrar</button></p></details>`).join("")}

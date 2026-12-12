@@ -468,3 +468,10 @@ main { max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 4r
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Situaciones de la llamada y respuestas de precio */
+.caso p { padding: 0 1rem .5rem; }
+.caso p:last-child { padding-bottom: 1rem; }
+.caso p b { color: var(--texto); }
+.caso__nota { font-size: .92em; font-style: italic; border-top: 1px dashed var(--linea); padding-top: .5rem !important; margin-top: .2rem; }
+.objecion--precio summary { color: var(--nopal); }
