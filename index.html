@@ -4,237 +4,200 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>La Lista · Prospección de negocios</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <title>La Lista · Negocios sin página web</title>
   <meta name="description" content="Negocios mexicanos sin página web, listos para llamar, agendar el demo y cerrar.">
   <meta name="theme-color" content="#1E1B4B">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bricolage-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
-  <script>
-    // Aplica el tema guardado antes de pintar, para que no parpadee.
-    (function () {
-      var t = localStorage.getItem("lista.tema");
-      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
-      document.documentElement.dataset.tema = t;
-    })();
-  </script>
+  <link rel="stylesheet" href="portada.css">
+  <script src="base.js"></script>
 </head>
-<body>
-  <a class="saltar" href="#lista">Ir a la lista</a>
+<body data-pagina="inicio">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-  <header class="cabecera">
-    <div class="marca">
-      <svg class="marca__sol" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="var(--cempasuchil)"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g></svg>
-      <div>
-        <h1 class="marca__titulo">La Lista</h1>
-        <p class="marca__sub">Negocios de México sin página web, listos para llamar</p>
-      </div>
-    </div>
-    <div class="cabecera__acciones">
-      <div class="marcador" aria-live="polite">
-        <span><b id="mc-llamadas">0</b> llamadas hoy</span>
-        <span><b id="mc-citas">0</b> citas esta semana</span>
-        <span><b id="mc-ventas">0</b> ventas</span>
-      </div>
-      <button class="boton-icono" id="btn-tema" type="button" aria-label="Cambiar a modo oscuro">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z"/></svg>
-      </button>
-    </div>
+  <header class="isla">
+    <a class="isla__marca" href="./">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="var(--cempasuchil)"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g></svg>
+      <span>La Lista</span>
+    </a>
+    <button class="isla__menu" type="button" aria-expanded="false" aria-controls="menu"><span class="sr">Menú</span><i></i><i></i></button>
+    <nav class="isla__nav" id="menu" aria-label="Páginas">
+      <a href="./" aria-current="page">Inicio</a>
+      <a href="lista.html">Lista</a>
+      <a href="agenda.html">Agenda<span class="globo" id="globo-agenda" hidden></span></a>
+      <a href="guion.html">Guion</a>
+      <a href="planes.html">Planes</a>
+    </nav>
+    <button class="boton-icono" id="btn-tema" type="button" aria-label="Cambiar a modo oscuro">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z"/></svg>
+    </button>
   </header>
 
-  <nav class="pestanas" aria-label="Secciones">
-    <button class="pestana" data-vista="lista" aria-current="page" type="button">Lista</button>
-    <button class="pestana" data-vista="agenda" type="button">Agenda <span class="globo" id="globo-agenda" hidden></span></button>
-    <button class="pestana" data-vista="guion" type="button">Guion</button>
-    <button class="pestana" data-vista="planes" type="button">Planes</button>
-  </nav>
+  <main id="contenido" class="portada-marco">
+    <section class="portada" aria-label="Cómo se vende una página, carta por carta">
+      <div class="portada__escena">
 
-  <main>
-    <!-- ======================= LISTA ======================= -->
-    <section class="vista" id="vista-lista">
-      <div class="loteria" aria-label="Sectores">
-        <div class="loteria__cabeza">
-          <h2>Elige tu carta</h2>
-          <p id="loteria-resumen"></p>
-        </div>
-        <div class="loteria__fila" id="loteria" role="list"></div>
-      </div>
-
-      <details class="panorama-caja" id="panorama-caja" open>
-      <summary>Ciudades, avance y mercado</summary>
-      <div class="panorama">
-        <article class="panorama__bloque">
-          <h2 id="titulo-barras">Por ciudad</h2>
-          <div id="barras-ciudad" class="barras"></div>
-        </article>
-        <article class="panorama__bloque">
-          <h2>Cómo vamos</h2>
-          <ol id="embudo" class="embudo"></ol>
-        </article>
-        <article class="panorama__bloque panorama__mercado">
-          <h2>El mercado</h2>
-          <div id="mercado"></div>
-        </article>
-      </div>
-      </details>
-
-      <form class="filtros" id="filtros" role="search" onsubmit="return false">
-        <label class="campo campo--buscar">
-          <span class="sr">Buscar</span>
-          <input id="f-q" data-f="q" type="search" placeholder="Nombre, teléfono, CP, correo, colonia…" title="Busca por nombre, teléfono, código postal, correo, colonia o giro. Atajo: tecla /" autocomplete="off">
-        </label>
-        <label class="campo"><span>Estado</span><select id="f-entidad"><option value="">Todos</option></select></label>
-        <label class="campo"><span>Municipio</span><select id="f-municipio" data-f="municipio"><option value="">Todos</option></select></label>
-        <label class="campo"><span>Avance</span>
-          <select id="f-estado" data-f="estado">
-            <option value="">Todos</option>
-            <option value="nuevo">Sin llamar</option>
-            <option value="nocontesto">No contestó</option>
-            <option value="rellamar">Volver a llamar</option>
-            <option value="cita">Cita agendada</option>
-            <option value="demo">Demo listo</option>
-            <option value="vendido">Vendido</option>
-            <option value="descartado">No le interesa</option>
-          </select>
-        </label>
-        <label class="campo"><span>Ordenar</span>
-          <select id="f-orden" data-f="orden">
-            <option value="c" selected>Ficha completa</option>
-            <option value="p">Puntuación</option>
-            <option value="n">Nombre</option>
-            <option value="e">Tamaño</option>
-            <option value="fl">Flujo de gente</option>
-            <option value="viejo">Más antiguos</option>
-            <option value="nuevo">Más recientes en el INEGI</option>
-            <option value="reciente">Último movimiento</option>
-          </select>
-        </label>
-        <label class="campo campo--rango"><span>Puntuación mínima <output id="f-min-v">0</output></span>
-          <input id="f-min" data-f="min" type="range" min="0" max="100" step="5" value="0">
-        </label>
-        <div class="interruptores">
-          <button class="chip chip--atajo" type="button" data-atajo="Hidalgo">Solo Hidalgo</button>
-          <button class="chip chip--atajo" type="button" data-atajo="Ciudad de México">Solo CDMX</button>
-          <label class="chip"><input type="checkbox" id="f-prioridad" data-f="prioridad" checked> Primero Hidalgo y CDMX</label>
-          <label class="chip"><input type="checkbox" id="f-sinweb" data-f="sinweb"> Solo sin web</label>
-          <label class="chip"><input type="checkbox" id="f-correo" data-f="correo"> Con correo</label>
-          <label class="chip"><input type="checkbox" id="f-nombre" data-f="nombre"> Nombre fácil de buscar</label>
-        </div>
-
-        <!-- Filtros por número y por detalles del negocio -->
-        <details class="mas-filtros" id="mas-filtros">
-          <summary>Más filtros <span class="globo" id="globo-mas" hidden></span></summary>
-          <div class="mas-filtros__rejilla">
-            <label class="campo"><span>Teléfono</span>
-              <select id="f-tel" data-f="tel">
-                <option value="">Cualquiera</option>
-                <option value="si">Con teléfono</option>
-                <option value="no">Sin teléfono</option>
-                <option value="ambos">Con teléfono y correo</option>
-              </select>
-            </label>
-            <label class="campo"><span>Lada o inicio del número</span>
-              <input id="f-lada" data-f="lada" type="search" inputmode="numeric" placeholder="Ej. 771, 55, 33" autocomplete="off">
-            </label>
-            <label class="campo"><span>Código postal</span>
-              <input id="f-cp" data-f="cp" type="search" inputmode="numeric" placeholder="Ej. 42000 o 420" autocomplete="off">
-            </label>
-            <label class="campo"><span>Personas</span>
-              <select id="f-tam" data-f="tam">
-                <option value="">Cualquier tamaño</option>
-                <option value="0–5">0 a 5</option>
-                <option value="6–10">6 a 10</option>
-                <option value="11–30">11 a 30</option>
-                <option value="31–50">31 a 50</option>
-                <option value="51+">Más de 50</option>
-              </select>
-            </label>
-            <label class="campo"><span>Antigüedad en el INEGI</span>
-              <select id="f-antig" data-f="antig">
-                <option value="">Cualquiera</option>
-                <option value="n3">Nuevos (menos de 3 años)</option>
-                <option value="5">Más de 5 años</option>
-                <option value="10">Más de 10 años</option>
-                <option value="15">Más de 15 años (los más antiguos)</option>
-              </select>
-            </label>
-            <label class="campo"><span>Flujo de gente</span>
-              <select id="f-flujo" data-f="flujo">
-                <option value="0">Cualquiera</option>
-                <option value="30">Medio o más</option>
-                <option value="55">Alto o más</option>
-                <option value="80">Muy alto</option>
-              </select>
-            </label>
+        <article class="tramo es-activo">
+          <div class="tramo__texto">
+            <h1>Negocios sin página web, listos para llamar</h1>
+            <p>Cada negocio de la lista es una carta: quién es, dónde está y a qué número marcarle.</p>
+            <p class="tramo__dato"><span><b data-dato="total">10,155</b> negocios en <b data-dato="estados">13</b> estados, <b data-dato="prioridad">5,055</b> de ellos en Hidalgo y CDMX.</span></p>
+            <a class="boton boton--sigue" href="lista.html">Abrir la lista<span class="boton__flecha" aria-hidden="true">→</span></a>
           </div>
-          <div class="interruptores">
-            <label class="chip"><input type="checkbox" data-f="completa"> Ficha completa</label>
-            <label class="chip"><input type="checkbox" data-f="info"> Con info para la página</label>
-            <label class="chip"><input type="checkbox" data-f="avenida"> Sobre avenida</label>
-            <label class="chip"><input type="checkbox" data-f="plaza"> En plaza o edificio</label>
-            <label class="chip"><input type="checkbox" data-f="resenas"> Con reseñas en Maps</label>
-            <label class="chip"><input type="checkbox" data-f="notas"> Con notas</label>
-            <label class="chip"><input type="checkbox" data-f="vencidas"> Rellamada vencida</label>
-            <label class="chip"><input type="checkbox" data-f="ocultarDesc"> Ocultar «No le interesa»</label>
+          <div class="tramo__carta" aria-hidden="true">
+            <svg viewBox="0 0 200 260" focusable="false">
+              <rect x="3" y="3" width="194" height="254" rx="16" fill="#fff" stroke="#1E1B4B" stroke-width="5"/>
+              <rect x="14" y="14" width="172" height="200" rx="8" fill="#00A6A6" stroke="#1E1B4B" stroke-width="3"/>
+              <g stroke="#1E1B4B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+                <circle cx="156" cy="44" r="14" fill="#FFB81C"/>
+                <rect x="38" y="88" width="124" height="108" fill="#FFB81C"/>
+                <rect x="54" y="56" width="80" height="26" rx="4" fill="#fff"/>
+                <path fill="none" stroke-dasharray="7 7" d="M65 69h58"/>
+                <path fill="#fff" d="M32 86h136v22a11.3 11.3 0 0 1-22.67 0a11.3 11.3 0 0 1-22.67 0a11.3 11.3 0 0 1-22.66 0a11.3 11.3 0 0 1-22.67 0a11.3 11.3 0 0 1-22.67 0a11.3 11.3 0 0 1-22.66 0z"/>
+                <path fill="#E6007E" d="M54.67 86h22.66v22a11.3 11.3 0 0 1-22.66 0zM100 86h22.67v22a11.3 11.3 0 0 1-22.67 0zM145.33 86H168v22a11.3 11.3 0 0 1-22.67 0z"/>
+                <rect x="48" y="134" width="30" height="30" fill="#fff"/>
+                <rect x="122" y="134" width="30" height="30" fill="#fff"/>
+                <path fill="none" d="M63 134v30M48 149h30M137 134v30M122 149h30"/>
+                <rect x="86" y="138" width="28" height="58" rx="14" fill="#C2410C"/>
+                <path fill="none" d="M24 196h152"/>
+              </g>
+              <text x="100" y="244" text-anchor="middle" font-family="'Bowlby One','Arial Black',sans-serif" font-size="19" fill="#1E1B4B">EL NEGOCIO</text>
+            </svg>
           </div>
-        </details>
-      </form>
+        </article>
 
-      <div class="activos" id="activos" aria-label="Filtros activos"></div>
+        <article class="tramo">
+          <div class="tramo__texto">
+            <h2>En la llamada se consigue la cita</h2>
+            <p>La página no se vende por teléfono. Se pide una videollamada en esta misma semana para enseñarla.</p>
+            <p class="tramo__dato"><span><span class="frijoles" id="mc-frijoles" aria-hidden="true"></span>Llevas <b id="mc-llamadas">0 llamadas hoy</b>.</span></p>
+            <a class="boton boton--sigue" href="guion.html">Leer el guion<span class="boton__flecha" aria-hidden="true">→</span></a>
+          </div>
+          <div class="tramo__carta" aria-hidden="true">
+            <svg viewBox="0 0 200 260" focusable="false">
+              <rect x="3" y="3" width="194" height="254" rx="16" fill="#fff" stroke="#1E1B4B" stroke-width="5"/>
+              <rect x="14" y="14" width="172" height="200" rx="8" fill="#E6007E" stroke="#1E1B4B" stroke-width="3"/>
+              <g stroke="#1E1B4B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+                <path fill="#00A6A6" d="M64 106h72l26 78a8 8 0 0 1-8 11H46a8 8 0 0 1-8-11z"/>
+                <path fill="#FFB81C" d="M40 100c-8-58 128-58 120 0l-28 6c-2-10-2-20-12-22c-14-3-26-3-40 0c-10 2-10 12-12 22z"/>
+                <circle cx="100" cy="150" r="33" fill="#fff"/>
+                <circle cx="100" cy="150" r="9" fill="#FFB81C"/>
+                <g fill="#1E1B4B" stroke="none"><circle cx="100" cy="127" r="4.5"/><circle cx="118" cy="135" r="4.5"/><circle cx="123" cy="153" r="4.5"/><circle cx="82" cy="135" r="4.5"/><circle cx="77" cy="153" r="4.5"/><circle cx="86" cy="169" r="4.5"/></g>
+                <path fill="none" stroke="#fff" d="M30 52l13 9M28 74h15M170 52l-13 9M172 74h-15"/>
+              </g>
+              <text x="100" y="244" text-anchor="middle" font-family="'Bowlby One','Arial Black',sans-serif" font-size="19" fill="#1E1B4B">LA LLAMADA</text>
+            </svg>
+          </div>
+        </article>
 
-      <div class="lista-cabeza">
-        <p id="conteo" aria-live="polite"></p>
-        <div class="lista-cabeza__acciones">
-          <button class="boton boton--suave" id="btn-telefonos" type="button">Copiar teléfonos</button>
-          <button class="boton boton--suave" id="btn-csv" type="button">Exportar CSV</button>
-          <button class="boton boton--suave" id="btn-exportar" type="button">Guardar progreso</button>
-          <label class="boton boton--suave">Cargar progreso<input id="in-importar" type="file" accept="application/json" hidden></label>
-        </div>
+        <article class="tramo">
+          <div class="tramo__texto">
+            <h2>La cita cae en esta misma semana</h2>
+            <p>Así el cliente no se enfría. En la agenda, las rellamadas vencidas salen primero.</p>
+            <p class="tramo__dato"><span><span id="hueco">Se agenda de 3 a 8, cualquier día.</span> Llevas <b id="mc-citas">0 citas esta semana</b>.</span></p>
+            <a class="boton boton--sigue" href="agenda.html">Ver la semana<span class="boton__flecha" aria-hidden="true">→</span></a>
+          </div>
+          <div class="tramo__carta" aria-hidden="true">
+            <svg viewBox="0 0 200 260" focusable="false">
+              <rect x="3" y="3" width="194" height="254" rx="16" fill="#fff" stroke="#1E1B4B" stroke-width="5"/>
+              <rect x="14" y="14" width="172" height="200" rx="8" fill="#FFB81C" stroke="#1E1B4B" stroke-width="3"/>
+              <g stroke="#1E1B4B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="40" y="52" width="120" height="136" rx="10" fill="#fff"/>
+                <path fill="#E6007E" d="M40 62a10 10 0 0 1 10-10h100a10 10 0 0 1 10 10v26H40z"/>
+                <path fill="none" d="M68 40v26M132 40v26"/>
+                <g fill="#D9D4EA" stroke="none">
+                  <rect x="54" y="102" width="18" height="16" rx="3"/><rect x="79" y="102" width="18" height="16" rx="3"/><rect x="104" y="102" width="18" height="16" rx="3"/><rect x="129" y="102" width="18" height="16" rx="3"/>
+                  <rect x="54" y="128" width="18" height="16" rx="3"/><rect x="79" y="128" width="18" height="16" rx="3"/><rect x="129" y="128" width="18" height="16" rx="3"/>
+                  <rect x="54" y="154" width="18" height="16" rx="3"/><rect x="79" y="154" width="18" height="16" rx="3"/><rect x="104" y="154" width="18" height="16" rx="3"/><rect x="129" y="154" width="18" height="16" rx="3"/>
+                </g>
+                <circle cx="113" cy="136" r="18" fill="#00A6A6"/>
+                <path fill="none" stroke="#fff" stroke-width="5" d="M104 137l7 7l12-14"/>
+              </g>
+              <text x="100" y="244" text-anchor="middle" font-family="'Bowlby One','Arial Black',sans-serif" font-size="19" fill="#1E1B4B">LA CITA</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="tramo">
+          <div class="tramo__texto">
+            <h2>El demo se enseña ya hecho</h2>
+            <p>No pides un favor: llegas con una página armada para ese negocio, y ahí mismo se cierra.</p>
+            <p class="tramo__dato"><span>Se construye en un día. Llevas <b id="demos">0 demos listos</b> para enseñar.</span></p>
+            <a class="boton boton--sigue" href="lista.html">Buscar un negocio<span class="boton__flecha" aria-hidden="true">→</span></a>
+          </div>
+          <div class="tramo__carta" aria-hidden="true">
+            <svg viewBox="0 0 200 260" focusable="false">
+              <rect x="3" y="3" width="194" height="254" rx="16" fill="#fff" stroke="#1E1B4B" stroke-width="5"/>
+              <rect x="14" y="14" width="172" height="200" rx="8" fill="#127A4E" stroke="#1E1B4B" stroke-width="3"/>
+              <g stroke="#1E1B4B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="32" y="56" width="136" height="100" rx="9" fill="#1E1B4B"/>
+                <rect x="42" y="66" width="116" height="80" rx="3" fill="#fff" stroke="none"/>
+                <path fill="#E6007E" stroke="none" d="M42 66h116v18a9.7 9.7 0 0 1-19.33 0a9.7 9.7 0 0 1-19.33 0a9.7 9.7 0 0 1-19.34 0a9.7 9.7 0 0 1-19.33 0a9.7 9.7 0 0 1-19.33 0a9.7 9.7 0 0 1-19.34 0z"/>
+                <path fill="none" stroke-width="6" d="M54 108h50"/>
+                <path fill="none" stroke="#D9D4EA" stroke-width="5" d="M54 121h66M54 132h44"/>
+                <rect x="124" y="120" width="24" height="17" rx="8.5" fill="#FFB81C"/>
+                <path fill="#D9D4EA" d="M18 168h164l-8 14a8 8 0 0 1-7 4H33a8 8 0 0 1-7-4z"/>
+                <path fill="#FFB81C" d="M164 26l5 12l12 5l-12 5l-5 12l-5-12l-12-5l12-5z"/>
+              </g>
+              <text x="100" y="244" text-anchor="middle" font-family="'Bowlby One','Arial Black',sans-serif" font-size="19" fill="#1E1B4B">EL DEMO</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="tramo">
+          <div class="tramo__texto">
+            <h2>Dos pagos y la página queda en línea</h2>
+            <p>La creación se paga una sola vez; el plan anual la mantiene publicada.</p>
+            <p class="tramo__dato"><span>Un sitio web: <b id="precio-web">$1,150 de creación y $884 por el primer año</b>, más IVA. Llevas <b id="mc-ventas">0 ventas</b>.</span></p>
+            <a class="boton boton--sigue" href="planes.html">Ver planes<span class="boton__flecha" aria-hidden="true">→</span></a>
+          </div>
+          <div class="tramo__carta" aria-hidden="true">
+            <svg viewBox="0 0 200 260" focusable="false">
+              <rect x="3" y="3" width="194" height="254" rx="16" fill="#fff" stroke="#1E1B4B" stroke-width="5"/>
+              <rect x="14" y="14" width="172" height="200" rx="8" fill="#C2410C" stroke="#1E1B4B" stroke-width="3"/>
+              <g stroke="#1E1B4B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="86" y="34" width="28" height="20" rx="8" fill="#00A6A6"/>
+                <path fill="#FFB81C" d="M100 52c-34 0-44 28-46 62c-1 24-10 36-20 46h132c-10-10-19-22-20-46c-2-34-12-62-46-62z"/>
+                <rect x="26" y="158" width="148" height="18" rx="9" fill="#FFB81C"/>
+                <circle cx="100" cy="190" r="13" fill="#FFB81C"/>
+                <path fill="none" stroke="#fff" stroke-width="5" d="M72 100c3-14 9-22 18-26"/>
+                <path fill="none" stroke="#fff" d="M40 62c-9 9-14 20-15 32M160 62c9 9 14 20 15 32"/>
+              </g>
+              <text x="100" y="244" text-anchor="middle" font-family="'Bowlby One','Arial Black',sans-serif" font-size="19" fill="#1E1B4B">LA CAMPANA</text>
+            </svg>
+          </div>
+        </article>
+
+        <nav class="hud" aria-label="Cartas de la portada">
+          <div class="hud__botones">
+            <button type="button" aria-current="step">El negocio</button>
+            <button type="button">La llamada</button>
+            <button type="button">La cita</button>
+            <button type="button">El demo</button>
+            <button type="button">La venta</button>
+          </div>
+          <span class="hud__barra" aria-hidden="true"><i></i></span>
+        </nav>
       </div>
-
-      <div id="lista" class="lista" role="list"></div>
-      <div id="centinela" class="centinela" aria-hidden="true"></div>
-    </section>
-
-    <!-- ======================= AGENDA ======================= -->
-    <section class="vista" id="vista-agenda" hidden>
-      <div class="hoja-vista">
-        <h2 class="titulo-vista">La semana</h2>
-        <p class="nota-vista">La cita tiene que caer en esta misma semana para que el cliente no se enfríe. Las rellamadas vencidas salen primero.</p>
-        <div id="vencidas"></div>
-        <div id="semana" class="semana"></div>
-      </div>
-    </section>
-
-    <!-- ======================= GUION ======================= -->
-    <section class="vista" id="vista-guion" hidden>
-      <div class="hoja-vista" id="guion"></div>
-    </section>
-
-    <!-- ======================= PLANES ======================= -->
-    <section class="vista" id="vista-planes" hidden>
-      <div class="hoja-vista" id="planes"></div>
     </section>
   </main>
 
+  <div class="sigue"><a class="boton boton--sigue boton--rosa" href="lista.html">Sigue: La lista<span class="boton__flecha" aria-hidden="true">→</span></a></div>
+
   <footer class="pie">
-    <p id="pie-fuente"></p>
+    <nav aria-label="Páginas (pie)"><a href="./">Inicio</a><a href="lista.html">Lista</a><a href="agenda.html">Agenda</a><a href="guion.html">Guion</a><a href="planes.html">Planes</a></nav>
+    <p id="pie-fuente">Fuente: INEGI, DENUE. Reseñas y web: Google Maps cuando está disponible, o capturadas a mano.</p>
     <p>Antes de llamar, revisa que el número no esté en el <a href="https://repep.profeco.gob.mx/" target="_blank" rel="noopener">REPEP de PROFECO</a>. Si está inscrito, no se llama.</p>
   </footer>
 
-  <!-- Ficha de un negocio: hoja inferior en celular, panel lateral en escritorio -->
-  <dialog id="ficha" class="ficha" aria-labelledby="ficha-nombre">
-    <div class="ficha__agarradera" aria-hidden="true"></div>
-    <div id="ficha-contenido"></div>
-  </dialog>
-
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
 
-  <script src="data/leads.js"></script>
-  <script src="data/google.js"></script>
-  <script src="data/perfiles.js"></script>
-  <script src="app.js"></script>
+  <script src="data/resumen.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="portada.js" defer></script>
 </body>
 </html>
 <!--! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ -->

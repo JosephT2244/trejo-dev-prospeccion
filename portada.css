@@ -1,0 +1,74 @@
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */
+
+/* Portada por tramos: se sacan cinco cartas, una por cada paso de la venta.
+   En teléfono, sin JavaScript o con movimiento reducido son bloques apilados. */
+.portada-marco { max-width: none; padding: 0 0 2rem; }
+.portada { max-width: 1240px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5rem) 1rem; }
+.portada__escena { display: grid; gap: 4rem; }
+.tramo { display: grid; gap: 1.6rem; justify-items: center; }
+.tramo__texto { display: grid; gap: .9rem; justify-items: start; align-content: center; min-width: 0; width: 100%; max-width: 36rem; }
+.tramo__carta { width: min(220px, 60vw); }
+.tramo__carta svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(30, 27, 75, .28)); }
+.tramo h1, .tramo h2 { font-family: var(--display); font-weight: 400; line-height: 1.08; text-shadow: 3px 3px 0 var(--rosa); text-wrap: balance; }
+.tramo h1 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); }
+.tramo h2 { font-size: clamp(1.7rem, 3.4vw, 2.7rem); }
+.tramo p { margin: 0; max-width: 46ch; color: var(--texto-2); }
+.tramo .tramo__dato { display: flex; align-items: center; gap: .9rem; width: 100%; max-width: none; color: var(--texto); font-size: var(--t-m); }
+.tramo__dato > span { max-width: 36ch; }
+.tramo__dato b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tramo__dato .frijoles { margin-bottom: .4rem; }
+.hud { display: none; }
+
+@media (min-width: 640px) {
+  .tramo { grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 2.5rem; }
+  .tramo__carta { order: -1; }
+}
+
+@media (min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  .js .portada { --ancho-carta: min(400px, 46vh); max-width: none; height: 500vh; margin-top: -4.2rem; padding: 0; }
+  .js .portada__escena { position: sticky; top: 0; display: block; height: 100vh; overflow: clip; }
+  .js .tramo {
+    position: absolute; top: 5rem; bottom: 5.5rem; left: 0; right: 0; margin: 0 auto; width: min(1180px, 100% - 5rem);
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carta); gap: 5rem; pointer-events: none;
+  }
+  .js .tramo:nth-child(1) { --n: 0; }
+  .js .tramo:nth-child(2) { --n: 1; }
+  .js .tramo:nth-child(3) { --n: 2; }
+  .js .tramo:nth-child(4) { --n: 3; }
+  .js .tramo:nth-child(5) { --n: 4; }
+  .js .tramo__carta {
+    order: 0; width: var(--ancho-carta); opacity: 0; transform: translate(38%, -16%) rotate(14deg);
+    transition: transform .7s var(--curva), opacity .4s var(--curva);
+  }
+  .js .tramo__texto { max-width: none; opacity: 0; transform: translateY(26px); transition: transform .6s var(--curva), opacity .18s var(--curva); }
+  .js .es-activo .tramo__carta { opacity: 1; transform: rotate(2.5deg); }
+  .js .es-pasada .tramo__carta {
+    opacity: 1;
+    transform: translate(calc((var(--n) - 4) * 3%), calc((4 - var(--n)) * 1.4%)) rotate(calc((var(--n) - 4.5) * 3.5deg)) scale(.94);
+  }
+  /* El texto que entra espera a que se vaya el anterior, para que no se encimen. */
+  .js .es-activo .tramo__texto {
+    opacity: 1; transform: none; pointer-events: auto;
+    transition: transform .6s var(--curva) .18s, opacity .35s var(--curva) .18s;
+  }
+
+  /* El dato señala a la carta. */
+  .js .tramo__dato::after {
+    content: ""; flex: 1; min-width: 1.5rem; height: 10px; margin-right: -4.4rem;
+    background:
+      radial-gradient(circle 5px at calc(100% - 5px) 50%, var(--rosa) 92%, transparent),
+      linear-gradient(var(--rosa), var(--rosa)) 0 50% / 100% 2px no-repeat;
+  }
+
+  .js .hud { position: absolute; left: max(2.5rem, calc((100% - 1180px) / 2)); bottom: 1.4rem; display: grid; gap: .45rem; }
+  .hud__botones { display: flex; gap: .2rem; }
+  .hud button {
+    min-height: 36px; padding: 0 .75rem; border: 0; border-radius: var(--r-chip); background: none;
+    font-size: var(--t-s); font-weight: 700; color: var(--texto-2);
+  }
+  .hud button:hover { color: var(--texto); }
+  .hud button[aria-current="step"] { background: var(--texto); color: var(--fondo); }
+  .hud__barra { display: block; height: 4px; border-radius: 4px; overflow: hidden; background: var(--linea); }
+  .hud__barra i { display: block; height: 100%; background: var(--rosa); transform: scaleX(0); transform-origin: left; }
+}
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */

@@ -413,6 +413,19 @@ def main():
         f.write("window.META=" + json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + ";\n")
         f.write("window.LEADS=" + json.dumps(leads, ensure_ascii=False, separators=(",", ":")) + ";\n")
         f.write(FIRMA)
+    # Cifras para la portada, que no carga la lista completa.
+    resumen = {
+        "total": len(leads),
+        "estados": len({l["es"] for l in leads}),
+        "sectores": len({l["s"] for l in leads}),
+        "prioridad": sum(1 for l in leads if l["m"] in PRIORIDAD),
+        "generado": meta["generado"],
+    }
+    with open(os.path.join(os.path.dirname(os.path.abspath(salida)), "resumen.js"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(FIRMA)
+        f.write("// Generado por scripts/construir_leads.py — no editar a mano.\n")
+        f.write("window.RESUMEN=" + json.dumps(resumen, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        f.write(FIRMA)
     print(f"listo: {len(leads)} leads -> {salida}", file=sys.stderr)
 
 

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<!--! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ -->
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; frame-src https://www.openstreetmap.org; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <title>La lista de negocios · La Lista</title>
+  <meta name="description" content="Busca y filtra negocios mexicanos sin página web por estado, municipio, giro y avance de la llamada.">
+  <meta name="theme-color" content="#1E1B4B">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bricolage-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="base.js"></script>
+</head>
+<body data-pagina="lista">
+  <a class="saltar" href="#lista">Saltar a la lista</a>
+
+  <header class="isla">
+    <a class="isla__marca" href="./">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="var(--cempasuchil)"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g></svg>
+      <span>La Lista</span>
+    </a>
+    <button class="isla__menu" type="button" aria-expanded="false" aria-controls="menu"><span class="sr">Menú</span><i></i><i></i></button>
+    <nav class="isla__nav" id="menu" aria-label="Páginas">
+      <a href="./">Inicio</a>
+      <a href="lista.html" aria-current="page">Lista</a>
+      <a href="agenda.html">Agenda<span class="globo" id="globo-agenda" hidden></span></a>
+      <a href="guion.html">Guion</a>
+      <a href="planes.html">Planes</a>
+    </nav>
+    <button class="boton-icono" id="btn-tema" type="button" aria-label="Cambiar a modo oscuro">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z"/></svg>
+    </button>
+  </header>
+
+  <div class="portadilla">
+    <div>
+      <h1>La lista</h1>
+      <p class="portadilla__texto">Elige una carta o busca por nombre, teléfono, colonia o código postal.</p>
+    </div>
+    <div class="marcador" aria-live="polite">
+      <span class="frijoles" id="mc-frijoles" aria-hidden="true"></span>
+      <p><b id="mc-llamadas">0 llamadas hoy</b> · <b id="mc-citas">0 citas esta semana</b> · <b id="mc-ventas">0 ventas</b></p>
+    </div>
+  </div>
+
+  <main id="contenido">
+    <noscript><p class="sin-js">Para ver y filtrar los negocios, activa JavaScript en tu navegador y vuelve a abrir la página.</p></noscript>
+
+    <section class="vista" id="vista-lista">
+      <div class="loteria" aria-label="Sectores">
+        <div class="loteria__cabeza">
+          <h2>Elige tu carta</h2>
+          <p id="loteria-resumen"></p>
+        </div>
+        <div class="loteria__fila" id="loteria" role="list"></div>
+      </div>
+
+      <details class="panorama-caja" id="panorama-caja" open>
+        <summary>Ciudades, avance y mercado</summary>
+        <div class="panorama">
+          <article class="panorama__bloque">
+            <h2 id="titulo-barras">Por ciudad</h2>
+            <div class="barras" id="barras-ciudad"></div>
+          </article>
+          <article class="panorama__bloque">
+            <h2>Cómo vamos</h2>
+            <ol class="embudo" id="embudo"></ol>
+          </article>
+          <article class="panorama__bloque panorama__mercado">
+            <h2>El mercado</h2>
+            <div id="mercado"></div>
+          </article>
+        </div>
+      </details>
+
+      <form class="filtros" id="filtros" role="search">
+        <label class="campo campo--buscar">
+          <span class="sr">Buscar</span>
+          <input id="f-q" data-f="q" type="search" placeholder="Nombre, teléfono, CP, correo, colonia…" title="Busca por nombre, teléfono, código postal, correo, colonia o giro. Atajo: tecla /" autocomplete="off">
+        </label>
+        <label class="campo"><span>Estado</span><select id="f-entidad"><option value="">Todos</option></select></label>
+        <label class="campo"><span>Municipio</span><select id="f-municipio" data-f="municipio"></select></label>
+        <label class="campo"><span>Avance</span>
+          <select id="f-estado" data-f="estado">
+            <option value="">Todos</option>
+            <option value="nuevo">Sin llamar</option>
+            <option value="nocontesto">No contestó</option>
+            <option value="rellamar">Volver a llamar</option>
+            <option value="cita">Cita agendada</option>
+            <option value="demo">Demo listo</option>
+            <option value="vendido">Vendido</option>
+            <option value="descartado">No le interesa</option>
+          </select>
+        </label>
+        <label class="campo"><span>Ordenar</span>
+          <select id="f-orden" data-f="orden">
+            <option value="c" selected>Ficha completa</option>
+            <option value="p">Puntuación</option>
+            <option value="n">Nombre</option>
+            <option value="e">Tamaño</option>
+            <option value="fl">Flujo de gente</option>
+            <option value="viejo">Más antiguos</option>
+            <option value="nuevo">Más recientes en el INEGI</option>
+            <option value="reciente">Último movimiento</option>
+          </select>
+        </label>
+        <label class="campo campo--rango"><span>Puntuación mínima <output id="f-min-v">0</output></span>
+          <input id="f-min" data-f="min" type="range" min="0" max="100" step="5" value="0">
+        </label>
+        <div class="interruptores">
+          <button class="chip chip--atajo" type="button" data-atajo="Hidalgo">Solo Hidalgo</button>
+          <button class="chip chip--atajo" type="button" data-atajo="Ciudad de México">Solo CDMX</button>
+          <label class="chip"><input type="checkbox" id="f-prioridad" data-f="prioridad" checked> Primero Hidalgo y CDMX</label>
+          <label class="chip"><input type="checkbox" id="f-sinweb" data-f="sinweb"> Solo sin web</label>
+          <label class="chip"><input type="checkbox" id="f-correo" data-f="correo"> Con correo</label>
+          <label class="chip"><input type="checkbox" id="f-nombre" data-f="nombre"> Nombre fácil de buscar</label>
+        </div>
+        <details class="mas-filtros" id="mas-filtros">
+          <summary>Más filtros <span class="globo" id="globo-mas" hidden></span></summary>
+          <div class="mas-filtros__rejilla">
+            <label class="campo"><span>Teléfono</span>
+              <select id="f-tel" data-f="tel">
+                <option value="">Cualquiera</option>
+                <option value="si">Con teléfono</option>
+                <option value="no">Sin teléfono</option>
+                <option value="ambos">Con teléfono y correo</option>
+              </select>
+            </label>
+            <label class="campo"><span>Lada o inicio del número</span><input id="f-lada" data-f="lada" type="search" inputmode="numeric" placeholder="Ej. 771, 55, 33"></label>
+            <label class="campo"><span>Código postal</span><input id="f-cp" data-f="cp" type="search" inputmode="numeric" placeholder="Ej. 42000 o 420"></label>
+            <label class="campo"><span>Personas</span>
+              <select id="f-tam" data-f="tam">
+                <option value="">Cualquier tamaño</option>
+                <option value="0–5">0 a 5</option>
+                <option value="6–10">6 a 10</option>
+                <option value="11–30">11 a 30</option>
+                <option value="31–50">31 a 50</option>
+                <option value="51+">Más de 50</option>
+              </select>
+            </label>
+            <label class="campo"><span>Antigüedad en el INEGI</span>
+              <select id="f-antig" data-f="antig">
+                <option value="">Cualquiera</option>
+                <option value="n3">Nuevos (menos de 3 años)</option>
+                <option value="5">Más de 5 años</option>
+                <option value="10">Más de 10 años</option>
+                <option value="15">Más de 15 años (los más antiguos)</option>
+              </select>
+            </label>
+            <label class="campo"><span>Flujo de gente</span>
+              <select id="f-flujo" data-f="flujo">
+                <option value="0">Cualquiera</option>
+                <option value="30">Medio o más</option>
+                <option value="55">Alto o más</option>
+                <option value="80">Muy alto</option>
+              </select>
+            </label>
+            <div class="interruptores">
+              <label class="chip"><input type="checkbox" data-f="completa"> Ficha completa</label>
+              <label class="chip"><input type="checkbox" data-f="info"> Con info para la página</label>
+              <label class="chip"><input type="checkbox" data-f="avenida"> Sobre avenida</label>
+              <label class="chip"><input type="checkbox" data-f="plaza"> En plaza o edificio</label>
+              <label class="chip"><input type="checkbox" data-f="resenas"> Con reseñas en Maps</label>
+              <label class="chip"><input type="checkbox" data-f="notas"> Con notas</label>
+              <label class="chip"><input type="checkbox" data-f="vencidas"> Rellamada vencida</label>
+              <label class="chip"><input type="checkbox" data-f="ocultarDesc"> Ocultar «No le interesa»</label>
+            </div>
+          </div>
+        </details>
+      </form>
+
+      <div class="activos" id="activos" aria-label="Filtros activos"></div>
+
+      <div class="lista-cabeza">
+        <p id="conteo" aria-live="polite"></p>
+        <div class="lista-cabeza__acciones">
+          <button class="boton boton--suave" type="button" id="btn-telefonos">Copiar teléfonos</button>
+          <button class="boton boton--suave" type="button" id="btn-csv">Exportar CSV</button>
+          <button class="boton boton--suave" type="button" id="btn-exportar">Guardar progreso</button>
+          <label class="boton boton--suave">Cargar progreso<input id="in-importar" type="file" accept="application/json" hidden></label>
+        </div>
+      </div>
+
+      <h2 class="sr">Negocios</h2>
+      <div class="lista" id="lista" role="list"></div>
+      <div id="centinela" class="centinela" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <div class="sigue"><a class="boton boton--sigue boton--rosa" href="agenda.html">Sigue: La semana<span class="boton__flecha" aria-hidden="true">→</span></a></div>
+
+  <footer class="pie">
+    <nav aria-label="Páginas (pie)"><a href="./">Inicio</a><a href="lista.html">Lista</a><a href="agenda.html">Agenda</a><a href="guion.html">Guion</a><a href="planes.html">Planes</a></nav>
+    <p id="pie-fuente">Fuente: INEGI, DENUE. Reseñas y web: Google Maps cuando está disponible, o capturadas a mano.</p>
+    <p>Antes de llamar, revisa que el número no esté en el <a href="https://repep.profeco.gob.mx/" target="_blank" rel="noopener">REPEP de PROFECO</a>. Si está inscrito, no se llama.</p>
+  </footer>
+
+  <dialog id="ficha" class="ficha" aria-labelledby="ficha-nombre">
+    <div class="ficha__agarradera" aria-hidden="true"></div>
+    <div id="ficha-contenido"></div>
+  </dialog>
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+  <script src="data/leads.js" defer></script>
+  <script src="data/google.js" defer></script>
+  <script src="data/perfiles.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
+<!--! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ -->

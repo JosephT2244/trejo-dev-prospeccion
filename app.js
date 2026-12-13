@@ -8,6 +8,9 @@
 (function () {
   "use strict";
 
+  // Cada página del sitio dice cuál es en <body data-pagina="…">.
+  const VISTA = document.body.dataset.pagina;
+
   const LEADS = window.LEADS || [];
   const META = window.META || { mercado: {}, nacional: {} };
   const GOOGLE = window.GOOGLE || {};
@@ -198,6 +201,17 @@
     clearTimeout(aviso.t);
     aviso.t = setTimeout(() => a.classList.remove("aviso--visible"), 2200);
   }
+
+  // La CSP no permite style="…" en el HTML: los valores van en data-css y se aplican por CSSOM.
+  function estilar(raiz) {
+    $$("[data-css]", raiz).forEach((el) => {
+      el.dataset.css.split(";").forEach((d) => {
+        const i = d.indexOf(":");
+        if (i > 0) el.style.setProperty(d.slice(0, i).trim(), d.slice(i + 1).trim());
+      });
+    });
+  }
+  const cuantos = (n, uno, varios) => `${num(n)} ${n === 1 ? uno : varios}`;
 
   function copiar(txt, msg) {
     navigator.clipboard?.writeText(txt).then(() => aviso(msg || "Copiado"), () => aviso("No se pudo copiar"));
@@ -540,9 +554,8 @@
      --------------------------------------------------------------- */
   function cartaHTML(k, cuenta, extra) {
     const s = SECTORES[k];
-    return `<button class="carta" role="listitem" type="button" data-sector="${k}" aria-pressed="${F.sector === k}" style="--c:${s.tinta}">
+    return `<button class="carta" role="listitem" type="button" data-sector="${k}" aria-pressed="${F.sector === k}" data-css="--c:${s.tinta}">
       <span class="carta__marco">
-        <span class="carta__num">${s.num}</span>
         <svg class="carta__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>
         <span class="carta__dato">${num(cuenta)} negocios${extra}</span>
       </span>
@@ -554,9 +567,10 @@
     const cuenta = {};
     LEADS.forEach((l) => (cuenta[l.s] = (cuenta[l.s] || 0) + 1));
     const todas = `<button class="carta carta--todas" role="listitem" type="button" data-sector="" aria-pressed="${!F.sector}">
-      <span class="carta__marco"><span class="carta__num">0</span><span></span><span class="carta__dato">${num(LEADS.length)} negocios</span></span>
+      <span class="carta__marco"><span></span><span class="carta__dato">${num(LEADS.length)} negocios</span></span>
       <span class="carta__nombre">La Lista</span></button>`;
     $("#loteria").innerHTML = todas + ORDEN_SECTORES.filter((k) => cuenta[k]).map((k) => cartaHTML(k, cuenta[k], "")).join("");
+    estilar($("#loteria"));
     const entidades = new Set(LEADS.map((l) => l.es)).size;
     const prio = LEADS.filter((l) => PRIORIDAD.includes(l.m)).length;
     $("#loteria-resumen").textContent = `${num(LEADS.length)} negocios en ${Object.keys(cuenta).length} sectores y ${entidades} estados; ${num(prio)} en Hidalgo y CDMX. Arriba van los que más venden y más gente reciben.`;
@@ -578,16 +592,18 @@
     $("#barras-ciudad").innerHTML = filas.map(([c, v]) => `
       <div class="barra" title="${esc(c)}: ${v.t} negocios, ${v.ll} llamados">
         <span class="barra__nombre">${esc(c)}</span>
-        <span class="barra__pista"><span class="barra__relleno" style="width:${(100 * v.t) / max}%"><span style="width:${(100 * v.ll) / v.t}%"></span></span></span>
+        <span class="barra__pista"><span class="barra__relleno" data-css="width:${(100 * v.t) / max}%"><span data-css="width:${(100 * v.ll) / v.t}%"></span></span></span>
         <span class="barra__valor">${num(v.t)}</span>
-      </div>`).join("") + `<div class="barras__leyenda"><span><i style="background:var(--texto)"></i>En la lista</span><span><i style="background:var(--rosa)"></i>Ya llamados</span></div>`;
+      </div>`).join("") + `<div class="barras__leyenda"><span><i class="ley--lista"></i>En la lista</span><span><i class="ley--llamados"></i>Ya llamados</span></div>`;
 
     // Embudo
     const cuenta = Object.fromEntries(ESTADOS.map((e) => [e.id, 0]));
     base.forEach((l) => cuenta[stLeer(l.i).estado]++);
     const total = base.length || 1;
     const colores = { nuevo: "var(--texto-2)", nocontesto: "var(--turquesa)", rellamar: "var(--turquesa)", cita: "var(--cempasuchil)", demo: "var(--rosa)", vendido: "var(--nopal)", descartado: "var(--barro)" };
-    $("#embudo").innerHTML = ESTADOS.map((e) => `<li style="--w:${Math.max(cuenta[e.id] ? 3 : 0, (100 * cuenta[e.id]) / total)}%;--c:${colores[e.id]}"><span>${e.txt}</span><b>${num(cuenta[e.id])}</b></li>`).join("");
+    $("#embudo").innerHTML = ESTADOS.map((e) => `<li data-css="--w:${Math.max(cuenta[e.id] ? 3 : 0, (100 * cuenta[e.id]) / total)}%;--c:${colores[e.id]}"><span>${e.txt}</span><b>${num(cuenta[e.id])}</b></li>`).join("");
+    estilar($("#barras-ciudad"));
+    estilar($("#embudo"));
 
     // Mercado (comparación con todo el DENUE)
     let tot = 0, web = 0;
@@ -600,9 +616,8 @@
     const pctSin = tot ? (100 - (100 * web) / tot).toFixed(1) : "—";
     const conMaps = LEADS.filter((l) => GOOGLE[l.i]).length;
     $("#mercado").innerHTML = `
-      <p class="mercado__grande">${pctSin} %<small> sin página registrada</small></p>
-      <p>De ${num(tot)} ${F.sector ? esc(SECTORES[F.sector].plural) : "negocios de estos giros"} en ${F.entidad ? esc(F.entidad) : "las " + Object.keys(ENTIDAD_DE_ZONA).length + " zonas"} (${num(nac)} en todo el país), solo ${num(web)} reportan página web al INEGI.</p>
-      <p style="margin-top:.5rem">${conMaps ? `${num(conMaps)} ya comparados con Google Maps.` : "Aún no se comparan con Google Maps: corre <code>scripts/verificar_google.py</code> o captura las reseñas a mano en cada ficha."}</p>`;
+      <p><b>${pctSin} % sin página registrada.</b> De ${num(tot)} ${F.sector ? esc(SECTORES[F.sector].plural) : "negocios de estos giros"} en ${F.entidad ? esc(F.entidad) : "las " + Object.keys(ENTIDAD_DE_ZONA).length + " zonas"} (${num(nac)} en todo el país), solo ${num(web)} reportan página web al INEGI.</p>
+      <p>${conMaps ? `${num(conMaps)} ya comparados con Google Maps.` : "Las reseñas de Google Maps se capturan a mano en cada ficha."}</p>`;
   }
 
   function pintarMarcador() {
@@ -615,12 +630,15 @@
       if (s.estado === "vendido") ventas++;
       if (s.estado === "rellamar" && s.rellamar && new Date(s.rellamar) < new Date()) vencidas++;
     });
-    $("#mc-llamadas").textContent = llamadosHoy;
-    $("#mc-citas").textContent = citas;
-    $("#mc-ventas").textContent = ventas;
+    // No todas las páginas tienen todo el marcador.
+    const poner = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+    poner("#mc-llamadas", cuantos(llamadosHoy, "llamada hoy", "llamadas hoy"));
+    poner("#mc-citas", cuantos(citas, "cita esta semana", "citas esta semana"));
+    poner("#mc-ventas", cuantos(ventas, "venta", "ventas"));
+    const frijoles = $("#mc-frijoles");
+    if (frijoles) frijoles.innerHTML = "<i></i>".repeat(Math.min(llamadosHoy, 20));
     const g = $("#globo-agenda");
-    g.hidden = !vencidas;
-    g.textContent = vencidas;
+    if (g) { g.hidden = !vencidas; g.textContent = vencidas; }
   }
 
   /* ---------------------------------------------------------------
@@ -737,7 +755,7 @@
         <div class="ficha__arriba">
           <div>
             <h2 class="ficha__nombre" id="ficha-nombre">${esc(l.n)}</h2>
-            <p class="boleto__lugar">${esc(sec.carta)} · ${esc(l.m)} · <b class="tono-${cls}" style="color:var(--tono)">${p} ${txt}</b></p>
+            <p class="boleto__lugar">${esc(sec.carta)} · ${esc(l.m)} · <b class="tono-${cls}">${p} ${txt}</b></p>
           </div>
           <button class="boton-icono ficha__cerrar" type="button" data-cerrar aria-label="Cerrar ficha">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
@@ -757,6 +775,7 @@
         : pestanaFicha === "demo" ? panelDemo(l)
         : panelPlan(l)
       }</div>`;
+    estilar($("#ficha-contenido"));
   }
 
   function panelLlamada(l, s) {
@@ -778,8 +797,8 @@
       <section class="bloque">
         <h3>Con quién vas a hablar</h3>
         <p>${esc(resumen(l))}</p>
-        <p style="margin-top:.35rem">${esc(flujoTexto(l))}</p>
-        <p style="margin-top:.35rem"><b>${esc(trato(l))}</b></p>
+        <p class="sep">${esc(flujoTexto(l))}</p>
+        <p class="sep"><b>${esc(trato(l))}</b></p>
       </section>
       <section class="bloque">
         <h3>Cómo va</h3>
@@ -828,13 +847,13 @@
     const deApi = g ? (g.ok
       ? `<p>Encontrado en Google Maps el ${esc(g.f)}: ${g.r ? "★ " + g.r : "sin estrellas"}, ${num(g.rc || 0)} reseñas${g.w ? `, web: <a href="${esc(g.w)}" target="_blank" rel="noopener">${esc(g.w)}</a>` : ", sin página web"}.${g.st && g.st !== "OPERATIONAL" ? " Estado: " + esc(g.st) + "." : ""}</p>`
       : `<p>Se buscó en Google Maps el ${esc(g.f)} y no apareció. Puede no tener ficha: otro argumento a favor de la página.</p>`)
-      : `<p>Este negocio aún no se compara con la API. Ábrelo en Maps y captura lo que veas: la lista se reordena sola.</p>`;
+      : `<p>Ábrelo en Maps y captura lo que veas: la lista se reordena sola.</p>`;
     return `
       <section class="bloque">
         <h3>Comparación con Google Maps</h3>
         ${deApi}
-        <p style="margin-top:.5rem">Las reseñas son la mejor pista de cuántos clientes tiene: cada reseña suele representar decenas de clientes. Con más reseñas sube en la lista; si resulta que sí tiene web, baja.</p>
-        <div class="enlaces" style="margin-top:.6rem"><a class="boton boton--suave" target="_blank" rel="noopener" href="${mapsURL(l)}">${SVG.mapa} Abrir en Google Maps</a></div>
+        <p class="sep-m">Las reseñas son la mejor pista de cuántos clientes tiene: cada reseña suele representar decenas de clientes. Con más reseñas sube en la lista; si resulta que sí tiene web, baja.</p>
+        <div class="enlaces sep-l"><a class="boton boton--suave" target="_blank" rel="noopener" href="${mapsURL(l)}">${SVG.mapa} Abrir en Google Maps</a></div>
       </section>
       <section class="bloque formulario">
         <h3>Captura a mano</h3>
@@ -938,7 +957,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       <section class="bloque">
         <h3>Para construirlo en un día</h3>
         <p>Copia el brief y pégalo en Claude con la skill <b>fabrica-web</b>: trae los datos, las escenas, la paleta, el plan recomendado y sus variaciones.</p>
-        <div class="enlaces" style="margin-top:.6rem">
+        <div class="enlaces sep-l">
           <button class="boton boton--rosa" type="button" data-accion="brief">Copiar brief completo</button>
           <button class="boton boton--suave" type="button" data-accion="demo-listo">Marcar demo listo</button>
         </div>
@@ -949,7 +968,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
       <section class="bloque">
         <h3>Paleta</h3>
-        <div class="paleta">${sec.paleta.map((c) => `<span style="background:${c};color:${contraste(c)}">${c}</span>`).join("")}</div>
+        <div class="paleta">${sec.paleta.map((c) => `<span data-css="background:${c};color:${contraste(c)}">${c}</span>`).join("")}</div>
       </section>
       <section class="bloque">
         <h3>Frases para el hero</h3>
@@ -973,7 +992,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
       <section class="bloque">
         <h3>Publicación</h3>
-        <p>Repo sugerido: <button class="copiable" type="button" data-copiar="${repo}">${repo}</button>${S.ajustes.github ? ` · se verá en https://${esc(S.ajustes.github)}.github.io/${repo}/` : " · pon tu usuario de GitHub en la pestaña Guion para ver la URL"}.</p>
+        <p>Repo sugerido: <button class="copiable" type="button" data-copiar="${repo}">${repo}</button>${S.ajustes.github ? ` · se verá en https://${esc(S.ajustes.github)}.github.io/${repo}/` : " · pon tu usuario de GitHub en la página El guion para ver la URL"}.</p>
       </section>`;
   }
 
@@ -1114,15 +1133,15 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     });
     const evHTML = (e, cls) => `<button class="evento ${cls}" type="button" data-id="${e.l.i}"><span>${e.d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })} · ${e.tipo === "cita" ? "Cita / demo" : "Volver a llamar"}</span><b>${esc(e.l.n)}</b><span>${esc(SECTORES[e.l.s].carta)} · ${esc(e.l.m)}</span></button>`;
 
-    $("#vencidas").innerHTML = (vencidas.length ? `<div class="alerta"><h3>Rellamadas vencidas (${vencidas.length})</h3>${vencidas.sort((a, b) => a.d - b.d).map((e) => `<button class="evento evento--vencida" type="button" data-id="${e.l.i}"><span>Tocaba ${fechaLarga(e.d)}</span><b>${esc(e.l.n)}</b></button>`).join("")}</div>` : "")
-      + (despues.length ? `<div class="alerta" style="margin-top:1rem"><h3>Citas fuera de esta semana (${despues.length})</h3><p class="nota-vista">Intenta adelantarlas.</p>${despues.map((e) => `<button class="evento" type="button" data-id="${e.l.i}"><span>${fechaLarga(e.d)}</span><b>${esc(e.l.n)}</b></button>`).join("")}</div>` : "");
+    $("#vencidas").innerHTML = (vencidas.length ? `<div class="alerta"><h2>Rellamadas vencidas (${vencidas.length})</h2>${vencidas.sort((a, b) => a.d - b.d).map((e) => `<button class="evento evento--vencida" type="button" data-id="${e.l.i}"><span>Tocaba ${fechaLarga(e.d)}</span><b>${esc(e.l.n)}</b></button>`).join("")}</div>` : "")
+      + (despues.length ? `<div class="alerta"><h2>Citas fuera de esta semana (${despues.length})</h2><p class="nota-vista">Intenta adelantarlas.</p>${despues.map((e) => `<button class="evento" type="button" data-id="${e.l.i}"><span>${fechaLarga(e.d)}</span><b>${esc(e.l.n)}</b></button>`).join("")}</div>` : "");
 
     const dias = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(ini); d.setDate(d.getDate() + i);
       const delDia = eventos.filter((e) => e.d.toDateString() === d.toDateString()).sort((a, b) => a.d - b.d);
       const hoy = d.toDateString() === ahora.toDateString();
-      dias.push(`<section class="dia ${hoy ? "dia--hoy" : ""}"><h3>${hoy ? "Hoy, " : ""}${((t) => (hoy ? t : t[0].toUpperCase() + t.slice(1)))(d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "short" }))}</h3>
+      dias.push(`<section class="dia ${hoy ? "dia--hoy" : ""}"><h2>${hoy ? "Hoy, " : ""}${((t) => (hoy ? t : t[0].toUpperCase() + t.slice(1)))(d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "short" }))}</h2>
         ${delDia.map((e) => evHTML(e, e.tipo === "cita" ? "evento--cita" : "")).join("") || '<p class="dia__vacio">Libre. Buen día para llamar.</p>'}</section>`);
     }
     $("#semana").innerHTML = dias.join("");
@@ -1173,11 +1192,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const [op1 = "otro día que le acomode", op2 = "otro día que le acomode"] = horariosLibres().map(horarioTexto);
     const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{opcion1}", op1).replaceAll("{opcion2}", op2).replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
     $("#guion").innerHTML = `
-      <h2 class="titulo-vista">El guion</h2>
-      <p class="nota-vista">En la primera llamada no se vende la página: se consigue la cita, y la cita cae en esta misma semana. En la videollamada se enseña el demo y ahí se cierra. Llamas con algo que ya está hecho para ellos: no estás pidiendo un favor, estás llevando un regalo.</p>
-
       <section class="guion-paso formulario">
-        <h3>Tus datos (salen en el guion y en los mensajes)</h3>
+        <h2>Tus datos (salen en el guion y en los mensajes)</h2>
         <div class="doble">
           <label>Tu nombre<input data-ajuste="nombre" value="${esc(a.nombre)}"></label>
           <label>Nombre de la agencia<input data-ajuste="agencia" value="${esc(a.agencia)}"></label>
@@ -1187,7 +1203,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
 
       <section class="guion-paso">
-        <h3>Cómo suenas</h3>
+        <h2>Cómo suenas</h2>
         <ul>
           <li><b>Sonríe al marcar.</b> Por teléfono se oye. Habla un poco más lento de lo normal y con volumen firme.</li>
           <li><b>Usa su nombre</b> en cuanto lo sepas, dos o tres veces en la llamada. A todos nos gusta oír el nuestro.</li>
@@ -1197,7 +1213,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
 
       <section class="guion-paso">
-        <h3>1. Saluda y pide al encargado</h3>
+        <h2>1. Saluda y pide al encargado</h2>
         <blockquote>
           <p><b>Tú:</b> «Buenos días, ¿hablo con [nombre del negocio]?»</p>
           <p><b>Contestan:</b> «Sí, dígame.»</p>
@@ -1211,7 +1227,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
 
       <section class="guion-paso">
-        <h3>2. Preséntate con el encargado</h3>
+        <h2>2. Preséntate con el encargado</h2>
         <blockquote>
           <p><b>Tú:</b> «Buenos días, ¿con quién tengo el gusto?… Mucho gusto, don/doña [nombre]. Mi nombre es ${yo}, de ${ag}. No le quito mucho tiempo.»</p>
           <p><b>Tú:</b> «Le platico: nosotros hacemos páginas web para negocios aquí en ${ci}. Estuvimos viendo que cuando la gente busca [su giro] en Google aparecen otros negocios, pero el suyo todavía no. Entonces nos tomamos la libertad de <b>prepararle una página de muestra con el nombre de su negocio</b>, y nos gustaría mucho poder enseñársela, sin ningún compromiso.»</p>
@@ -1223,7 +1239,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
 
       <section class="guion-paso">
-        <h3>3. Propón la cita</h3>
+        <h2>3. Propón la cita</h2>
         <blockquote><p><b>Tú:</b> «¿Cree que podríamos agendar una videollamada cortita, de unos 10 minutos, para mostrársela? Podría ser ${op1} o, si le acomoda mejor, ${op2}.»</p></blockquote>
         <p class="nota-vista">Estos horarios salen de tu agenda: son los dos primeros espacios libres a partir de mañana, entre las 3 y las 8, en días distintos. Cambian solos cuando agendas una cita.</p>
         <ul>
@@ -1234,7 +1250,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
 
       <section class="guion-paso">
-        <h3>4. En la videollamada</h3>
+        <h2>4. En la videollamada</h2>
         <ol>
           <li><b>Rompe el hielo (1 min):</b> «¿Cómo le ha ido hoy? ¿Desde cuándo tiene el negocio?». Escucha de verdad: lo que diga te sirve para cerrar.</li>
           <li><b>Enséñale el demo en su celular:</b> el recorrido, su nombre, sus servicios y el botón de WhatsApp. Deja que la recorra él y observa su cara.</li>
@@ -1245,31 +1261,31 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
         </ol>
       </section>
 
-      <h2 class="titulo-vista" style="font-size:var(--t-l)">Situaciones de la llamada</h2>
+      <h2 class="titulo-vista titulo-vista--menor">Situaciones de la llamada</h2>
       <div class="objeciones">
         ${CASOS.map(([t, lineas]) => `<details class="objecion caso"><summary>${esc(t)}</summary>${lineas.map(([q, x]) => q === "nota" ? `<p class="caso__nota">${sust(x)}</p>` : `<p><b>${esc(q)}:</b> «${sust(x)}»</p>`).join("")}</details>`).join("")}
       </div>
 
-      <h2 class="titulo-vista" style="font-size:var(--t-l)">Cuando sale el tema del dinero</h2>
+      <h2 class="titulo-vista titulo-vista--menor">Cuando sale el tema del dinero</h2>
       <p class="nota-vista">Habla del precio con orgullo y con calma, nunca disculpándote. Recalca que es un servicio profesional, hecho a la medida. Primero lo que gana el cliente, luego la cifra, siempre por año (o «menos de 6 pesos al día») y nunca por mes, y recuérdale que verla no le cuesta nada.</p>
       <div class="objeciones">
         ${PRECIOS.map(([o, r]) => `<details class="objecion objecion--precio"><summary>«${esc(o)}»</summary><p>${sust(r)}</p></details>`).join("")}
       </div>
 
-      <h2 class="titulo-vista" style="font-size:var(--t-l)">Otras objeciones</h2>
+      <h2 class="titulo-vista titulo-vista--menor">Otras objeciones</h2>
       <div class="objeciones">
         ${OBJECIONES_BASE.map(([o, r]) => `<details class="objecion"><summary>«${esc(o)}»</summary><p>${sust(r)}</p></details>`).join("")}
         ${S.objeciones.map((x, i) => `<details class="objecion objecion--propia"><summary>«${esc(x.o)}»</summary><p>${esc(x.r)} <button class="boton boton--suave" type="button" data-borrar-obj="${i}">Borrar</button></p></details>`).join("")}
       </div>
       <section class="guion-paso formulario">
-        <h3>¿Te dijeron algo nuevo que se repite?</h3>
+        <h2>¿Te dijeron algo nuevo que se repite?</h2>
         <label>Lo que dicen<input id="obj-o" placeholder="Ej. Ahorita no, es temporada baja"></label>
         <label>Tu mejor respuesta<textarea id="obj-r"></textarea></label>
         <button class="boton" type="button" data-accion="objecion">Agregar objeción</button>
       </section>
 
       <section class="guion-paso">
-        <h3>Antes de cada llamada</h3>
+        <h2>Antes de cada llamada</h2>
         <ul>
           <li>Revisa que el número no esté en el <a href="https://repep.profeco.gob.mx/" target="_blank" rel="noopener">REPEP de PROFECO</a>. Si está inscrito no se llama: ve en persona o escribe al correo del negocio.</li>
           <li>Preséntate siempre con tu nombre y el de la agencia, y di para qué llamas.</li>
@@ -1283,12 +1299,10 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
      --------------------------------------------------------------- */
   function pintarPlanes() {
     $("#planes").innerHTML = `
-      <h2 class="titulo-vista">Planes</h2>
-      <p class="nota-vista">Dos pagos claros: la creación, una sola vez, y un plan anual que mantiene la página en línea. Precios en MXN sin IVA (se suma el 16 %).</p>
-      <label class="chip" style="justify-self:start"><input type="checkbox" id="alias"> El cliente usa alias de correo gratis en vez de buzón (−$393 al año en Sitio web y Sitio dinámico)</label>
+      <label class="chip chip--solo"><input type="checkbox" id="alias"> El cliente usa alias de correo gratis en vez de buzón (−$393 al año en Sitio web y Sitio dinámico)</label>
       <div class="planes" id="planes-tarjetas"></div>
       <section class="incluye">
-        <h3>Todos los paquetes incluyen</h3>
+        <h2>Todos los paquetes incluyen</h2>
         <ul><li>Diseño para celular, tablet y computadora</li><li>Formulario de contacto y botón directo a WhatsApp</li><li>Candado de seguridad (SSL), hosting rápido y siempre en línea</li><li>Dominio propio por 1 año: incluido si cuesta hasta $15 USD al año; si cuesta más, el cliente paga la diferencia</li><li>El soporte técnico empieza en el año 2</li><li>En la tienda en línea, Stripe cobra 3.6 % + $3 MXN por venta, a cargo del negocio</li></ul>
       </section>`;
     const pintar = () => {
@@ -1296,7 +1310,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       $("#planes-tarjetas").innerHTML = PLANES.map((p) => {
         const desc = alias && (p.id === "web" || p.id === "dinamico") ? 393 : 0;
         const total = p.creacion + p.anio1 - desc;
-        return `<article class="plan"><span class="etiqueta">${esc(p.para)}</span><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
+        return `<article class="plan"><span class="etiqueta">${esc(p.para)}</span><h2>${esc(p.nombre)}</h2><p>${esc(p.desc)}</p>
           <p class="plan__precio">${pesos(total)}<small>para arrancar · ${pesos(total * 1.16)} con IVA</small></p>
           <dl><dt>Creación</dt><dd>${pesos(p.creacion)}</dd><dt>Plan año 1</dt><dd>${pesos(p.anio1 - desc)}</dd><dt>Desde el año 2</dt><dd>${pesos(p.anio2 - desc)}/año</dd><dt>Correos</dt><dd>${esc(p.correos)}</dd><dt>Cada socio gana</dt><dd>${pesos(p.socio)}</dd></dl></article>`;
       }).join("");
@@ -1362,22 +1376,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
   /* ---------------------------------------------------------------
      Eventos
      --------------------------------------------------------------- */
-  function vista(nombre) {
-    $$(".pestana").forEach((b) => {
-      if (b.dataset.vista === nombre) b.setAttribute("aria-current", "page");
-      else b.removeAttribute("aria-current");
-    });
-    $$(".vista").forEach((v) => (v.hidden = v.id !== "vista-" + nombre));
-    if (nombre === "agenda") pintarAgenda();
-    if (nombre === "guion") pintarGuion();
-    if (nombre === "planes") pintarPlanes();
-    if (nombre === "lista") aplicarFiltros();
-    window.scrollTo({ top: 0 });
-  }
-
-  function enlazar() {
-    $$(".pestana").forEach((b) => b.addEventListener("click", () => vista(b.dataset.vista)));
-
+  function enlazarLista() {
     $("#loteria").addEventListener("click", (e) => {
       const c = e.target.closest(".carta");
       if (!c) return;
@@ -1395,6 +1394,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       F[k] = el.type === "checkbox" ? el.checked : typeof F_BASE[k] === "number" ? +el.value : el.value;
       if (k === "min") $("#f-min-v").textContent = F.min;
     };
+    $("#filtros").addEventListener("submit", (e) => e.preventDefault());
     $("#filtros").addEventListener("input", (e) => {
       const el = e.target.closest("[data-f]");
       if (!el || el.tagName === "SELECT" || el.type === "checkbox") return;
@@ -1412,7 +1412,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     // «/» lleva al buscador (si no estás escribiendo en otro campo)
     document.addEventListener("keydown", (e) => {
       if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target.closest?.("input, textarea, select, [contenteditable]") || $("#ficha").open || $("#vista-lista").hidden) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable]") || $("#ficha").open) return;
       e.preventDefault();
       $("#f-q").focus();
     });
@@ -1427,18 +1427,23 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       const b = e.target.closest(".boleto");
       if (b && e.key === "Enter" && e.target === b) abrirFicha(b.dataset.id);
     });
-    $("#vista-agenda").addEventListener("click", (e) => { const b = e.target.closest(".evento"); if (b) abrirFicha(b.dataset.id); });
 
+    // Scroll infinito
+    new IntersectionObserver((ents) => { if (ents[0].isIntersecting && pintados < filtrados.length) pintarMas(); }, { rootMargin: "600px" }).observe($("#centinela"));
+
+    $("#btn-csv").addEventListener("click", exportarCSV);
+    $("#btn-exportar").addEventListener("click", exportarProgreso);
+    $("#in-importar").addEventListener("change", (e) => e.target.files[0] && importarProgreso(e.target.files[0]));
+  }
+
+  // La ficha es la misma en la lista y en la agenda.
+  function enlazarFicha() {
     // Al tocar «Llamar» se abre la ficha para anotar el resultado
     document.addEventListener("click", (e) => {
       const a = e.target.closest("[data-llamar]");
       if (a && !$("#ficha").open) setTimeout(() => abrirFicha(a.dataset.llamar), 400);
     });
 
-    // Scroll infinito
-    new IntersectionObserver((ents) => { if (ents[0].isIntersecting && pintados < filtrados.length) pintarMas(); }, { rootMargin: "600px" }).observe($("#centinela"));
-
-    // Ficha
     const ficha = $("#ficha");
     ficha.addEventListener("click", (e) => {
       if (e.target === ficha || e.target.closest("[data-cerrar]")) return ficha.close();
@@ -1472,9 +1477,15 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       refrescarBoleto(abierto);
       aviso("Guardado");
     });
-    ficha.addEventListener("close", () => { if (!$("#vista-agenda").hidden) pintarAgenda(); });
+    ficha.addEventListener("close", () => { if (VISTA === "agenda") pintarAgenda(); });
+  }
 
-    // Guion: ajustes y objeciones
+  function enlazarAgenda() {
+    $("#vista-agenda").addEventListener("click", (e) => { const b = e.target.closest(".evento"); if (b) abrirFicha(b.dataset.id); });
+  }
+
+  // Guion: ajustes y objeciones
+  function enlazarGuion() {
     $("#guion").addEventListener("change", (e) => {
       const k = e.target.dataset.ajuste;
       if (!k) return;
@@ -1490,43 +1501,53 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       const b = e.target.closest("[data-borrar-obj]");
       if (b) { S.objeciones.splice(+b.dataset.borrarObj, 1); guardar(); pintarGuion(); }
     });
-
-    $("#btn-csv").addEventListener("click", exportarCSV);
-    $("#btn-exportar").addEventListener("click", exportarProgreso);
-    $("#in-importar").addEventListener("change", (e) => e.target.files[0] && importarProgreso(e.target.files[0]));
-
-    $("#btn-tema").addEventListener("click", () => {
-      const nuevo = document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro";
-      document.documentElement.dataset.tema = nuevo;
-      localStorage.setItem("lista.tema", nuevo);
-      etiquetaTema();
-    });
-  }
-
-  function etiquetaTema() {
-    $("#btn-tema").setAttribute("aria-label", document.documentElement.dataset.tema === "oscuro" ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
   }
 
   /* ---------------------------------------------------------------
      Arranque
      --------------------------------------------------------------- */
-  function iniciar() {
-    if (!LEADS.length) {
-      $("#lista").innerHTML = '<div class="vacio"><b>No hay datos cargados</b>Genera data/leads.js con scripts/construir_leads.py.</div>';
-      return;
-    }
+  // Portada: cifras de data/resumen.js y lo que llevas guardado en este equipo (sin cargar la lista).
+  function pintarInicio() {
+    const r = window.RESUMEN || {};
+    $$("[data-dato]").forEach((el) => { if (r[el.dataset.dato] != null) el.textContent = num(r[el.dataset.dato]); });
+    const [libre] = horariosLibres();
+    if (libre) $("#hueco").textContent = `Siguiente horario libre: ${horarioTexto(libre)}.`;
+    const demos = Object.values(S.leads).filter((s) => s.estado === "demo").length;
+    $("#demos").textContent = cuantos(demos, "demo listo", "demos listos");
+    const web = PLANES.find((p) => p.id === "web");
+    if (web) $("#precio-web").textContent = `${pesos(web.creacion)} de creación y ${pesos(web.anio1)} por el primer año`;
+  }
+
+  function iniciarLista() {
     const entidades = [...new Set(LEADS.map((l) => l.es))].sort(ordenEntidades);
     $("#f-entidad").insertAdjacentHTML("beforeend", entidades.map((c) => `<option>${esc(c)}</option>`).join(""));
     cargarFiltros();
-    $("#pie-fuente").textContent = `Fuente: ${META.fuente || "INEGI, DENUE"}. Generado el ${META.generado || ""}. Reseñas y web: Google Maps (Places API) cuando está disponible, o capturadas a mano.`;
-    etiquetaTema();
     // En el celular el panorama empieza plegado: la socia llega directo a las fichas.
     if (matchMedia("(max-width: 640px)").matches) $("#panorama-caja").open = false;
     pintarLoteria();
     sincronizarControles();
-    enlazar();
+    enlazarLista();
+    enlazarFicha();
     aplicarFiltros();
+  }
+
+  function iniciar() {
     pintarMarcador();
+    if (VISTA === "inicio") return pintarInicio();
+    if (VISTA === "guion") { pintarGuion(); return enlazarGuion(); }
+    if (VISTA === "planes") return pintarPlanes();
+    if (VISTA !== "lista" && VISTA !== "agenda") return;
+
+    const pie = $("#pie-fuente");
+    if (pie && META.generado) pie.textContent = `Fuente: ${META.fuente || "INEGI, DENUE"}. Generado el ${META.generado}. Reseñas y web: Google Maps cuando está disponible, o capturadas a mano.`;
+    if (!LEADS.length) {
+      $(VISTA === "lista" ? "#lista" : "#semana").innerHTML = '<div class="vacio"><b>No se pudieron cargar los negocios</b>Revisa tu conexión y vuelve a abrir la página.</div>';
+      return;
+    }
+    if (VISTA === "lista") return iniciarLista();
+    pintarAgenda();
+    enlazarAgenda();
+    enlazarFicha();
   }
 
   iniciar();
