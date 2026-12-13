@@ -1,3 +1,4 @@
+# ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════
 """
 Construye la lista de prospectos a partir de la descarga masiva del DENUE (INEGI).
 
@@ -405,12 +406,16 @@ def main():
         "candidatos": {s: len(v) for s, v in candidatos.items()},
         "prioridad": PRIORIDAD,
     }
+    FIRMA = "/*! " + "═" * 20 + " Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © " + str(__import__("datetime").date.today().year) + " " + "═" * 20 + " */\n"
     with open(salida, "w", encoding="utf-8") as f:
+        f.write(FIRMA)
         f.write("// Generado por scripts/construir_leads.py — no editar a mano.\n")
         f.write("window.META=" + json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + ";\n")
         f.write("window.LEADS=" + json.dumps(leads, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        f.write(FIRMA)
     print(f"listo: {len(leads)} leads -> {salida}", file=sys.stderr)
 
 
 if __name__ == "__main__":
     main()
+# ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════

@@ -1,3 +1,4 @@
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */
 /* =====================================================================
    La Lista — dashboard de prospección
    Concepto: lotería mexicana + rótulo pintado a mano sobre muro añil.
@@ -515,3 +516,6 @@ main { max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 4r
 .perfil dd { margin: 0; color: var(--texto-2); }
 .bloque label:has(textarea[data-campo="perfil"]) { display: grid; gap: .3rem; margin-top: .6rem; }
 .bloque textarea[data-campo="perfil"] { width: 100%; min-height: 5.5rem; box-sizing: border-box; }
+.variaciones { list-style: none; padding: 0 !important; gap: .6rem !important; }
+.variaciones span { color: var(--texto-2); font-size: var(--t-xs); }
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */

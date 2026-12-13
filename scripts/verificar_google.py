@@ -1,3 +1,4 @@
+# ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════
 """
 Compara cada prospecto con Google Maps usando la API oficial de Google Places (Text Search, versión nueva).
 
@@ -138,11 +139,15 @@ def main():
             print(f"{nuevos} consultados…", file=sys.stderr)
         time.sleep(0.05)
 
+    FIRMA = "/*! " + "═" * 20 + " Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © " + str(__import__("datetime").date.today().year) + " " + "═" * 20 + " */\n"
     with open(salida, "w", encoding="utf-8") as f:
+        f.write(FIRMA)
         f.write("// Generado por scripts/verificar_google.py con Google Places API.\n")
         f.write("window.GOOGLE=" + json.dumps(hechos, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        f.write(FIRMA)
     print(f"listo: {nuevos} nuevos, {len(hechos)} en total -> {salida}", file=sys.stderr)
 
 
 if __name__ == "__main__":
     main()
+# ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════

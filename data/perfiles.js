@@ -1,3 +1,4 @@
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */
 /* Información pública encontrada en internet (resumida, con fuentes). Revisar antes de usar. */
 window.PERFILES={
  "6262693": {
@@ -310,3 +311,4 @@ window.PERFILES={
   ]
  }
 };
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */

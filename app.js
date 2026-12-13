@@ -1,3 +1,4 @@
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */
 /* =====================================================================
    La Lista — lógica del dashboard de prospección
    Datos: window.LEADS y window.META (data/leads.js, DENUE del INEGI)
@@ -869,7 +870,8 @@
 
   function briefTexto(l) {
     const sec = SECTORES[l.s];
-    const plan = PLAN[sec.plan];
+    const rec = recomendar(l);
+    const plan = PLAN[rec.plan];
     const repo = `demo-${l.s}-${slug(l.n)}`;
     return `# Demo: ${l.n}
 Giro: ${l.a} (${sec.carta})
@@ -880,7 +882,8 @@ Tamaño: ${l.e} personas
 Coordenadas: ${l.la}, ${l.lo}
 ${perfilBrief(l)}
 ## Concepto
-Página de una sola pantalla con recorrido tipo scroll world (skill scroll-world), en español de México, pensada primero para celular.
+Página con scrollytelling (skill fabrica-web), en español de México, pensada primero para celular.
+Arquetipo de movimiento sugerido: ${rec.arquetipo}. El diseño sale de la identidad del negocio, no del kit.
 Escenas:
 ${sec.escenas.map((e, i) => `${i + 1}. ${e}`).join("\n")}
 
@@ -896,7 +899,11 @@ Hero, servicios, galería, opiniones (vacía hasta tener reales), ubicación con
 Usa fotos libres (Unsplash o Pexels) con búsquedas como: ${sec.fotos}. No copies fotos de su Google Maps ni de sus redes; se cambian por las suyas cuando pague.
 
 ## Plan que se le ofrecerá
-${plan.nombre}: ${pesos(plan.creacion + plan.anio1)} + IVA para arrancar. ${sec.porque}
+${plan.nombre}: ${pesos(plan.creacion + plan.anio1)} + IVA para arrancar.
+${rec.razones.map((t) => "- " + t).join("\n")}
+
+## Variaciones posibles
+${rec.variaciones.map((v) => `- ${v.nombre} (${PLAN[v.plan].nombre}): ${v.lleva}. Movimiento: ${v.arq}.`).join("\n")}
 
 ## Publicación
 Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.github.io/${repo}/)` : ""}. Se entrega con su dominio cuando pague.`;
@@ -925,7 +932,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </section>
       <section class="bloque">
         <h3>Para construirlo en un día</h3>
-        <p>Copia el brief y pégalo en Claude con la skill <b>scroll-world</b>: trae los datos, las escenas, la paleta y el plan.</p>
+        <p>Copia el brief y pégalo en Claude con la skill <b>fabrica-web</b>: trae los datos, las escenas, la paleta, el plan recomendado y sus variaciones.</p>
         <div class="enlaces" style="margin-top:.6rem">
           <button class="boton boton--rosa" type="button" data-accion="brief">Copiar brief completo</button>
           <button class="boton boton--suave" type="button" data-accion="demo-listo">Marcar demo listo</button>
@@ -971,11 +978,84 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     return lum > 0.6 ? "#1E1B4B" : "#FFFFFF";
   }
 
-  function panelPlan(l) {
+
+  /* ---------------------------------------------------------------
+     Recomendación de paquete (Ferveeph): giro + análisis del negocio.
+     Da un plan principal con sus razones, variaciones de la página
+     (qué lleva y con qué arquetipo de movimiento) y el siguiente paso.
+     Las mismas reglas están en la skill fabrica-web (references/recomendacion.md).
+     --------------------------------------------------------------- */
+  // [plan, nombre de la variación, qué lleva, arquetipo de movimiento]
+  const VARIANTES = {
+    taller: [["web", "Urgencias y cotización", "servicios, cotiza por WhatsApp, cómo llegar", "Proceso pinneado"], ["web", "Antes y después", "reparaciones con fotos, garantía, opiniones", "Antes / después"], ["app", "Seguimiento de reparación", "estado del auto, fotos del avance, aviso por WhatsApp", "Proceso pinneado"]],
+    estetica: [["web", "Galería y citas por WhatsApp", "trabajos por servicio, precios, equipo", "Galería horizontal"], ["web", "Transformaciones", "antes y después, paquetes, promociones", "Antes / después"], ["app", "Agenda en línea", "reserva por estilista y horario, recordatorios", "Pila de tarjetas"]],
+    fonda: [["web", "Menú y ambiente", "menú con fotos, horario, ubicación", "Recorrido del lugar"], ["tienda", "Pedidos a domicilio sin comisión", "menú con carrito, zona de entrega, pago", "Galería horizontal"], ["dinamico", "Menú del día editable", "el dueño cambia el menú y las promociones", "Pila de tarjetas"]],
+    cafe: [["web", "Carta y ambiente", "carta, fotos del lugar, horario", "Recorrido del lugar"], ["tienda", "Café y postres a domicilio", "productos, carrito, envío o recoger", "Producto en 3D"], ["web", "Historia del origen", "de la finca a la taza, carta, ubicación", "Partículas que se transforman"]],
+    hotel: [["dinamico", "Habitaciones y promociones", "habitaciones, tarifas y promociones editables", "Recorrido del lugar"], ["app", "Reservas directas", "disponibilidad, reserva y pago sin comisión de agencias", "Portal / zoom-through"], ["web", "Escapada", "qué hacer cerca, cómo llegar, WhatsApp", "Mapa / ruta"]],
+    dentista: [["web", "Tratamientos y confianza", "tratamientos, doctora/doctor con cédula, ubicación", "Proceso pinneado"], ["app", "Agenda con recordatorios", "citas en línea, recordatorios, historial", "Pila de tarjetas"], ["web", "Sonrisas antes y después", "casos reales con permiso, tratamientos, opiniones", "Antes / después"]],
+    doctor: [["web", "Perfil del especialista", "especialidad, cédula, seguros, consultorio", "Pantalla dividida sticky"], ["app", "Agenda en línea", "citas, recordatorios, indicaciones previas", "Proceso pinneado"], ["dinamico", "Consejos de salud", "blog de prevención que trae pacientes desde Google", "Editorial cinético"]],
+    terapia: [["web", "Conoce a quien te atiende", "enfoque, formación con cédula, primera sesión", "Pantalla dividida sticky"], ["app", "Citas y paquetes de sesiones", "agenda, paquetes, recordatorios", "Pila de tarjetas"], ["dinamico", "Artículos y recursos", "blog y recursos para pacientes", "Editorial cinético"]],
+    veterinaria: [["web", "Servicios y urgencias", "consultas, vacunas, urgencias, horario", "Proceso pinneado"], ["tienda", "Alimento y accesorios", "catálogo, carrito, recoger en tienda", "Galería horizontal"], ["app", "Cartilla digital", "vacunas y recordatorios por mascota", "Línea de tiempo"]],
+    contador: [["dinamico", "Avisos fiscales", "blog de fechas y cambios fiscales, servicios", "Editorial cinético"], ["web", "Servicios y paquetes", "paquetes por tipo de contribuyente, contacto", "Pila de tarjetas"], ["app", "Portal de clientes", "documentos, fechas límite, mensajes", "Línea de tiempo"]],
+    abogado: [["dinamico", "Áreas de práctica y artículos", "áreas, artículos, consulta inicial", "Editorial cinético"], ["web", "Despacho y trayectoria", "historia, equipo con cédulas, casos tipo", "Línea de tiempo"], ["web", "Consulta inicial", "cómo trabajamos paso a paso, agenda", "Proceso pinneado"]],
+    inmobiliaria: [["app", "Catálogo con filtros", "propiedades por zona y precio, fichas, visitas", "Pantalla dividida sticky"], ["ia", "Asistente para interesados", "catálogo + asistente que responde y agenda", "Partículas que se transforman"], ["dinamico", "Propiedades destacadas", "fichas editables por el dueño", "Galería horizontal"]],
+    arquitecto: [["web", "Portafolio de obras", "proyectos con fotos y planos, proceso", "Portal / zoom-through"], ["dinamico", "Proyectos y bitácora", "obras nuevas publicadas por el despacho", "Línea de tiempo"], ["web", "Del plano a la obra", "render contra obra terminada", "Antes / después"]],
+    fotografo: [["web", "Portafolio por evento", "bodas, XV, eventos; paquetes", "Galería horizontal"], ["tienda", "Sesiones en línea", "paquetes con anticipo y fecha", "Pila de tarjetas"], ["web", "Detrás de cámaras", "cómo trabajamos, equipo, portafolio", "Portal / zoom-through"]],
+    escuela: [["dinamico", "Inscripciones y avisos", "niveles, inscripciones, avisos a padres", "Línea de tiempo"], ["web", "Recorrido por la escuela", "instalaciones, método, admisiones", "Recorrido del lugar"], ["app", "Plataforma para padres", "avisos, pagos, calificaciones", "Pila de tarjetas"]],
+    academia: [["web", "Cursos y clase muestra", "cursos, horarios, clase muestra", "Pila de tarjetas"], ["app", "Pagos y asistencia", "inscripciones, pagos, asistencia", "Proceso pinneado"], ["dinamico", "Calendario y eventos", "presentaciones, torneos, inscripciones abiertas", "Línea de tiempo"]],
+    gimnasio: [["web", "Planes y primera semana gratis", "áreas, clases, planes", "Pila de tarjetas"], ["web", "Transformaciones", "resultados reales, entrenadores, planes", "Antes / después"], ["app", "Membresías y acceso", "pagos recurrentes, control de acceso, clases", "Proceso pinneado"]],
+  };
+  const ESCALA = { web: 0, dinamico: 1, tienda: 2, app: 2, ia: 3 };
+  const GRANDE = ["31–50", "51–100", "101–250", "251+"];
+
+  function recomendar(l) {
     const sec = SECTORES[l.s];
+    const m = infoMaps(l) || {};
+    const { auto: a, manual } = perfilDe(l);
+    const txt = normTxt([a && a.que, a && a.extra, a && (a.servicios || []).join(" "), manual].filter(Boolean).join(" "));
+    const razones = [];
+    let plan = sec.plan;
+    let fuerza = 0; // capacidad y demanda del negocio
+    if (GRANDE.includes(l.e)) { fuerza += 2; razones.push(`Es un negocio ${TAMANO[l.e]}: puede invertir más y le rinde.`); }
+    else if (l.e === "11–30") { fuerza += 1; razones.push("Negocio mediano: ya tiene volumen para algo más que una tarjeta de presentación."); }
+    if (m.rc >= 200) { fuerza += 2; razones.push(`${num(m.rc)} reseñas en Google: mucha demanda que hoy se atiende por teléfono.`); }
+    else if (m.rc >= 50) { fuerza += 1; razones.push(`${num(m.rc)} reseñas en Google: clientela constante.`); }
+    if (l.fl >= 80) fuerza += 1;
+    const vende = /domicilio|pedido|venta de|vende|tienda|producto|alimento|accesorio|refacci|en grano|boutique|catalogo/.test(txt);
+    const citas = /cita|reserv|agenda|turno/.test(txt);
+    const publica = /blog|aviso|noticia|articulo|eventos|convocatoria/.test(txt);
+    const sucursales = /sucursal/.test(txt);
+
+    if (vende && (sec.alt === "tienda" || sec.plan === "tienda")) { plan = "tienda"; razones.push("Ya vende productos o hace pedidos: una tienda en línea le cobra sin comisiones de apps."); }
+    else if (citas && (sec.plan === "app" || sec.alt === "app") && fuerza >= 1) { plan = "app"; razones.push("Trabaja con citas o reservas: un sistema de agenda le ahorra llamadas y faltas."); }
+    else if ((publica || sucursales) && ESCALA[plan] < 1) { plan = "dinamico"; razones.push(sucursales ? "Tiene sucursales: necesita editar horarios y promociones sin depender de nadie." : "Publica avisos o eventos: un sitio dinámico le deja hacerlo solo."); }
+    else if (ESCALA[plan] >= 2 && fuerza === 0 && l.e === "0–5") {
+      const menor = ESCALA[sec.alt] < ESCALA[plan] ? sec.alt : "web";
+      razones.push(`Es pequeño: conviene arrancar con ${PLAN[menor].nombre.toLowerCase()} y pasar a ${PLAN[plan].nombre.toLowerCase()} cuando crezca.`);
+      plan = menor;
+    } else if (ESCALA[plan] === 0 && fuerza >= 3) {
+      const mayor = ESCALA[sec.alt] > 0 ? sec.alt : "dinamico";
+      razones.push(`Por su tamaño y demanda le queda mejor ${PLAN[mayor].nombre.toLowerCase()}.`);
+      plan = mayor;
+    }
+    if (!razones.length || plan === sec.plan) razones.unshift(sec.porque);
+    const mk = mercadoDe(l.s, l.m);
+    if (mk && mk.total && mk.web / mk.total >= 0.25) razones.push(`En ${l.m} el ${Math.round((100 * mk.web) / mk.total)} % de su competencia ya tiene página: hay que destacar con diseño y SEO.`);
+    if (m.w) razones.push("Ya tiene página: se ofrece como rediseño (más rápida, con WhatsApp y lista para Google Ads).");
+
+    const vars = (VARIANTES[l.s] || []).map(([p, nombre, lleva, arq]) => ({ plan: p, nombre, lleva, arq }));
+    vars.sort((x, y) => (y.plan === plan) - (x.plan === plan));
+    const alt = plan !== sec.plan ? sec.plan : sec.alt;
+    const despues = plan === "tienda" ? null : Object.keys(ESCALA).find((k) => ESCALA[k] === ESCALA[plan] + 1 && k !== "tienda") || null;
+    return { plan, alt, razones, variaciones: vars, arquetipo: (vars[0] || {}).arq || "Recorrido del lugar", despues };
+  }
+
+  function panelPlan(l) {
+    const r = recomendar(l);
+    const precio = (id) => PLAN[id].creacion + PLAN[id].anio1;
     const tarjeta = (id, titulo) => {
       const p = PLAN[id];
-      const total = p.creacion + p.anio1;
+      const total = precio(id);
       return `<article class="plan ${titulo === "Recomendado" ? "plan--elegido" : ""}">
         <span class="etiqueta">${titulo}</span>
         <h3>${p.nombre}</h3>
@@ -984,18 +1064,23 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </article>`;
     };
     return `
-      <section class="bloque"><h3>Por qué este plan</h3><p>${esc(sec.porque)}</p></section>
-      <div class="planes">${tarjeta(sec.plan, "Recomendado")}${tarjeta(sec.alt, "Alternativa")}</div>
+      <section class="bloque"><h3>Por qué este plan</h3><ul>${r.razones.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>
+      <div class="planes">${tarjeta(r.plan, "Recomendado")}${tarjeta(r.alt, "Alternativa")}</div>
+      <section class="bloque">
+        <h3>Variaciones de la página</h3>
+        <ul class="variaciones">${r.variaciones.map((v) => `<li><b>${esc(v.nombre)}</b> · ${esc(PLAN[v.plan].nombre)} (${pesos(precio(v.plan))} + IVA)<br><span>Lleva: ${esc(v.lleva)}. Movimiento: ${esc(v.arq)}.</span></li>`).join("")}</ul>
+        ${r.despues ? `<p class="nota-vista">Siguiente paso cuando crezca: ${esc(PLAN[r.despues].nombre)}.</p>` : ""}
+      </section>
       <section class="bloque">
         <h3>Cómo decirlo</h3>
-        <p class="gancho">«La dejamos publicada esta semana con su dominio. Arranca con ${pesos(PLAN[sec.plan].creacion + PLAN[sec.plan].anio1)} más IVA el primer año, con dominio, hosting y correo incluidos. ¿La arrancamos?»</p>
+        <p class="gancho">«La dejamos publicada esta semana con su dominio. Arranca con ${pesos(precio(r.plan))} más IVA el primer año, con dominio, hosting y correo incluidos. ¿La arrancamos?»</p>
       </section>`;
   }
 
   function mensajeCita(l, s) {
     const quien = s.decide ? s.decide : "";
     const yo = S.ajustes.nombre || "[tu nombre]";
-    const ag = S.ajustes.agencia || "[tu agencia]";
+    const ag = S.ajustes.agencia || "Ferveeph";
     return `Hola${quien ? " " + quien : ""}, soy ${yo} de ${ag}. Le confirmo nuestra videollamada del ${fechaLarga(s.cita)} para enseñarle la página que preparamos para ${l.n}.${s.enlace ? " Este es el enlace: " + s.enlace : ""} ¡Nos vemos!`;
   }
 
@@ -1078,7 +1163,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
   function pintarGuion() {
     const a = S.ajustes;
     const yo = esc(a.nombre || "[tu nombre]");
-    const ag = esc(a.agencia || "[tu agencia]");
+    const ag = esc(a.agencia || "Ferveeph");
     const ci = esc(a.ciudad || "[tu ciudad]");
     const [op1 = "otro día que le acomode", op2 = "otro día que le acomode"] = horariosLibres().map(horarioTexto);
     const sust = (t) => esc(t).replaceAll("{giro}", "su giro").replaceAll("{opcion1}", op1).replaceAll("{opcion2}", op2).replaceAll("{agencia}", ag).replaceAll("{ciudad}", ci);
@@ -1441,3 +1526,4 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
 
   iniciar();
 })();
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */
