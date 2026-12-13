@@ -298,7 +298,19 @@
   /* ---------------------------------------------------------------
      Filtros
      --------------------------------------------------------------- */
-  const F = { sector: "", q: "", entidad: "", municipio: "", estado: "", orden: "c", min: 0, sinweb: false, correo: false, nombre: false, prioridad: true };
+  const F_BASE = {
+    sector: "", q: "", entidad: "", municipio: "", estado: "", orden: "c", min: 0, sinweb: false, correo: false, nombre: false, prioridad: true,
+    // Más filtros: por número y por detalles del negocio
+    tel: "", lada: "", cp: "", tam: "", antig: "", flujo: 0,
+    completa: false, info: false, avenida: false, plaza: false, resenas: false, notas: false, vencidas: false, ocultarDesc: false,
+  };
+  const F = Object.assign({}, F_BASE);
+  // Los filtros de «Más filtros» (para saber cuántos hay activos dentro del panel).
+  const F_MAS = ["tel", "lada", "cp", "tam", "antig", "flujo", "completa", "info", "avenida", "plaza", "resenas", "notas", "vencidas", "ocultarDesc"];
+  const CLAVE_FILTROS = "lista.filtros";
+  const ANIO = new Date().getFullYear();
+  const soloDigitos = (t) => String(t || "").replace(/\D/g, "");
+  const cpDe = (l) => (/CP (\d{4,5})/.exec(l.d || "") || [])[1] || "";
 
   // Regiones que el equipo trabaja primero (las manda el script en META.prioridad).
   const PRIORIDAD = META.prioridad || ["Hidalgo", "Ciudad de México"];
@@ -314,7 +326,8 @@
   const PAGINA = 30;
 
   function normTxt(t) { return (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
-  LEADS.forEach((l) => { l._q = normTxt([l.n, l.r, l.co, l.mu, l.m, l.a, SECTORES[l.s]?.carta].join(" ")); });
+  // Texto de búsqueda: nombre, razón social, zona, giro, dirección (con CP), correo y teléfono.
+  LEADS.forEach((l) => { l._q = normTxt([l.n, l.r, l.co, l.mu, l.m, l.a, SECTORES[l.s]?.carta, l.d, l.x, l.t].join(" ")); });
 
   const ORDEN_TAM = { "0–5": 0, "6–10": 1, "11–30": 2, "31–50": 3, "51–100": 4, "101–250": 5, "251+": 6 };
 
@@ -359,34 +372,161 @@
     return { auto, manual, hay: !!(auto || manual), util: !!(auto || manual) && !conWeb };
   }
 
+  /* La búsqueda entiende números: si escribes solo dígitos (con espacios, guiones o paréntesis),
+     busca ese número dentro del teléfono o del código postal, sin importar cómo esté escrito. */
+  function coincideBusqueda(l, qq, qDig) {
+    if (qDig) return (l.t || "").includes(qDig) || cpDe(l).includes(qDig);
+    return l._q.includes(qq);
+  }
+
   function aplicarFiltros() {
     const qq = normTxt(F.q).trim();
+    const qDig = /^[\d\s()+.-]+$/.test(qq) ? soloDigitos(qq).replace(/^52(?=\d{10}$)/, "") : "";
+    const lada = soloDigitos(F.lada);
+    const cp = soloDigitos(F.cp);
+    const ahora = new Date();
     filtrados = LEADS.filter((l) => {
       if (F.sector && l.s !== F.sector) return false;
       if (F.entidad && l.es !== F.entidad) return false;
       if (F.municipio && l.mu !== F.municipio) return false;
       const s = stLeer(l.i);
       if (F.estado && s.estado !== F.estado) return false;
+      if (F.ocultarDesc && s.estado === "descartado") return false;
       if (F.correo && !l.x) return false;
       if (F.nombre && l.g) return false;
+      // Por número
+      if (F.tel === "si" && !l.t) return false;
+      if (F.tel === "no" && l.t) return false;
+      if (F.tel === "ambos" && !(l.t && l.x)) return false;
+      if (lada && !(l.t || "").startsWith(lada)) return false;
+      if (cp && !cpDe(l).startsWith(cp)) return false;
+      // Por detalles
+      if (F.tam && (F.tam === "51+" ? ORDEN_TAM[l.e] < 4 : l.e !== F.tam)) return false;
+      if (F.antig) {
+        const anio = l.fa ? +l.fa.slice(0, 4) : 0;
+        if (!anio) return false;
+        if (F.antig === "n3" ? ANIO - anio >= 3 : ANIO - anio <= +F.antig) return false;
+      }
+      if (F.flujo && (l.fl || 0) < +F.flujo) return false;
+      if (F.avenida && !l.av) return false;
+      if (F.plaza && !l.pc) return false;
+      if (F.completa && !fichaCompleta(l)) return false;
+      if (F.notas && !(s.notas && s.notas.length)) return false;
+      if (F.vencidas && !(s.estado === "rellamar" && s.rellamar && new Date(s.rellamar) < ahora)) return false;
+      if (F.info && !perfilDe(l).hay) return false;
       const m = infoMaps(l);
+      if (F.resenas && !(m && m.rc)) return false;
       if (F.sinweb && (l.w || (m && m.w))) return false;
-      if (qq && !l._q.includes(qq)) return false;
+      if (qq && !coincideBusqueda(l, qq, qDig)) return false;
       l._p = puntaje(l);
       return l._p >= F.min;
     });
     const o = F.orden;
+    const anioDe = (l) => (l.fa ? +l.fa.replace("-", "") : 0);
     filtrados.sort((a, b) =>
       o === "n" ? a.n.localeCompare(b.n, "es")
       : o === "e" ? ORDEN_TAM[b.e] - ORDEN_TAM[a.e] || b._p - a._p
+      : o === "fl" ? b.fl - a.fl || b._p - a._p
+      : o === "viejo" ? (anioDe(a) || 999999) - (anioDe(b) || 999999) || b._p - a._p
+      : o === "nuevo" ? anioDe(b) - anioDe(a) || b._p - a._p
       : o === "reciente" ? (stLeer(b.i).ts || 0) - (stLeer(a.i).ts || 0)
       : o === "c" ? perfilDe(b).util - perfilDe(a).util || fichaCompleta(b) - fichaCompleta(a) || (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || completitud(b) - completitud(a)
       : (F.prioridad ? rangoPrioridad(a) - rangoPrioridad(b) : 0) || b._p - a._p || b.fl - a.fl);
     pintados = 0;
     $("#lista").innerHTML = "";
     pintarMas();
-    $("#conteo").innerHTML = `<b>${num(filtrados.length)}</b> negocios${F.sector ? " de " + esc(SECTORES[F.sector].carta) : ""}${F.municipio ? " en " + esc(F.municipio) + "," : ""}${F.entidad ? " en " + esc(F.entidad) : ""}, ordenados por ${o === "c" ? `con info para la página y sin web primero (${num(filtrados.filter((l) => perfilDe(l).util).length)}), luego ficha completa${F.prioridad ? ", luego Hidalgo y CDMX" : ""} y puntuación (${num(filtrados.filter(fichaCompleta).length)} con ficha completa)` : o === "p" && F.prioridad ? "Hidalgo y CDMX primero, luego puntuación" : ({ p: "puntuación", n: "nombre", e: "tamaño", reciente: "último movimiento" })[o]}`;
+    $("#conteo").innerHTML = `<b>${num(filtrados.length)}</b> negocios${F.sector ? " de " + esc(SECTORES[F.sector].carta) : ""}${F.municipio ? " en " + esc(F.municipio) + "," : ""}${F.entidad ? " en " + esc(F.entidad) : ""}, ordenados por ${o === "c" ? `con info para la página y sin web primero (${num(filtrados.filter((l) => perfilDe(l).util).length)}), luego ficha completa${F.prioridad ? ", luego Hidalgo y CDMX" : ""} y puntuación (${num(filtrados.filter(fichaCompleta).length)} con ficha completa)` : o === "p" && F.prioridad ? "Hidalgo y CDMX primero, luego puntuación" : ({ p: "puntuación", n: "nombre", e: "tamaño", fl: "flujo de gente", viejo: "más antiguos primero", nuevo: "más recientes en el INEGI primero", reciente: "último movimiento" })[o]}`;
     pintarPanorama();
+    pintarActivos();
+    guardarFiltros();
+  }
+
+  /* ---------------------------------------------------------------
+     Filtros activos: píldoras para quitarlos, guardado y limpieza
+     --------------------------------------------------------------- */
+  const TXT_SELECT = (id) => { const o = $(`#${id}`)?.selectedOptions[0]; return o ? o.textContent.trim() : ""; };
+  const ETIQUETAS = {
+    sector: () => SECTORES[F.sector]?.carta,
+    q: () => `«${F.q.trim()}»`,
+    entidad: () => F.entidad,
+    municipio: () => F.municipio,
+    estado: () => ESTADO_TXT[F.estado],
+    min: () => `Puntuación ≥ ${F.min}`,
+    sinweb: () => "Sin web",
+    correo: () => "Con correo",
+    nombre: () => "Nombre fácil de buscar",
+    tel: () => TXT_SELECT("f-tel"),
+    lada: () => `Lada ${soloDigitos(F.lada)}`,
+    cp: () => `CP ${soloDigitos(F.cp)}…`,
+    tam: () => `${TXT_SELECT("f-tam")} personas`,
+    antig: () => TXT_SELECT("f-antig"),
+    flujo: () => `Flujo: ${TXT_SELECT("f-flujo").toLowerCase()}`,
+    completa: () => "Ficha completa",
+    info: () => "Con info para la página",
+    avenida: () => "Sobre avenida",
+    plaza: () => "En plaza o edificio",
+    resenas: () => "Con reseñas en Maps",
+    notas: () => "Con notas",
+    vencidas: () => "Rellamada vencida",
+    ocultarDesc: () => "Sin «No le interesa»",
+  };
+  // Un filtro está activo si difiere de su valor inicial (orden y prioridad no cuentan: no quitan negocios).
+  const activo = (k) => k in ETIQUETAS && String(F[k]).trim() !== String(F_BASE[k]) && !((k === "lada" || k === "cp") && !soloDigitos(F[k]));
+
+  function pintarActivos() {
+    const claves = Object.keys(ETIQUETAS).filter(activo);
+    $("#activos").innerHTML = claves.length
+      ? claves.map((k) => `<button class="pildora" type="button" data-quitar="${k}" aria-label="Quitar filtro ${esc(ETIQUETAS[k]())}">${esc(ETIQUETAS[k]())}<span aria-hidden="true">×</span></button>`).join("")
+        + `<button class="pildora pildora--limpiar" type="button" data-quitar="*">Limpiar todo</button>`
+      : "";
+    const nMas = F_MAS.filter(activo).length;
+    const g = $("#globo-mas");
+    g.hidden = !nMas;
+    g.textContent = nMas;
+  }
+
+  // Pone cada control del formulario igual que F (al cargar o al limpiar).
+  function sincronizarControles() {
+    $$("[data-f]").forEach((el) => {
+      const v = F[el.dataset.f];
+      if (el.type === "checkbox") el.checked = !!v;
+      else el.value = v;
+    });
+    $("#f-min-v").textContent = F.min;
+    $("#f-entidad").value = F.entidad;
+    llenarMunicipios();
+    $("#f-municipio").value = F.municipio;
+    $$("[data-atajo]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.atajo === F.entidad));
+    $$(".carta").forEach((x) => x.setAttribute("aria-pressed", x.dataset.sector === F.sector));
+  }
+
+  function quitarFiltro(k) {
+    if (k === "*") Object.assign(F, F_BASE, { orden: F.orden, prioridad: F.prioridad });
+    else {
+      F[k] = F_BASE[k];
+      if (k === "entidad") F.municipio = "";
+    }
+    sincronizarControles();
+    aplicarFiltros();
+  }
+
+  const guardarFiltros = () => localStorage.setItem(CLAVE_FILTROS, JSON.stringify(F));
+
+  // Recupera los filtros de la última visita, ignorando valores que ya no existen en los datos.
+  function cargarFiltros() {
+    let g = {};
+    try { g = JSON.parse(localStorage.getItem(CLAVE_FILTROS) || "{}") || {}; } catch (e) { g = {}; }
+    Object.keys(F_BASE).forEach((k) => { if (k in g && typeof g[k] === typeof F_BASE[k]) F[k] = g[k]; });
+    if (F.sector && !SECTORES[F.sector]) F.sector = "";
+    if (F.entidad && !LEADS.some((l) => l.es === F.entidad)) { F.entidad = ""; F.municipio = ""; }
+    if (F_MAS.some(activo)) $("#mas-filtros").open = true;
+  }
+
+  // Copia «Nombre — teléfono» de los negocios filtrados, para armar la ronda de llamadas.
+  function copiarTelefonos() {
+    const con = filtrados.filter((l) => l.t);
+    if (!con.length) return aviso("Ningún negocio filtrado tiene teléfono");
+    copiar(con.map((l) => `${l.n} — ${telBonito(l.t)}`).join("\n"), `Copiados ${num(con.length)} teléfonos`);
   }
 
   /* ---------------------------------------------------------------
@@ -1157,17 +1297,35 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     });
 
     let t;
-    $("#f-q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { F.q = e.target.value; aplicarFiltros(); }, 160); });
     $("#f-entidad").addEventListener("change", (e) => elegirEntidad(e.target.value));
-    $("#f-municipio").addEventListener("change", (e) => { F.municipio = e.target.value; aplicarFiltros(); });
-    $("#f-prioridad").addEventListener("change", (e) => { F.prioridad = e.target.checked; aplicarFiltros(); });
     $$("[data-atajo]").forEach((b) => b.addEventListener("click", () => elegirEntidad(F.entidad === b.dataset.atajo ? "" : b.dataset.atajo)));
-    $("#f-estado").addEventListener("change", (e) => { F.estado = e.target.value; aplicarFiltros(); });
-    $("#f-orden").addEventListener("change", (e) => { F.orden = e.target.value; aplicarFiltros(); });
-    $("#f-min").addEventListener("input", (e) => { F.min = +e.target.value; $("#f-min-v").textContent = F.min; clearTimeout(t); t = setTimeout(aplicarFiltros, 120); });
-    $("#f-sinweb").addEventListener("change", (e) => { F.sinweb = e.target.checked; aplicarFiltros(); });
-    $("#f-correo").addEventListener("change", (e) => { F.correo = e.target.checked; aplicarFiltros(); });
-    $("#f-nombre").addEventListener("change", (e) => { F.nombre = e.target.checked; aplicarFiltros(); });
+    // Todos los demás controles llevan data-f="clave de F": un solo manejador para todos.
+    const leerControl = (el) => {
+      const k = el.dataset.f;
+      F[k] = el.type === "checkbox" ? el.checked : typeof F_BASE[k] === "number" ? +el.value : el.value;
+      if (k === "min") $("#f-min-v").textContent = F.min;
+    };
+    $("#filtros").addEventListener("input", (e) => {
+      const el = e.target.closest("[data-f]");
+      if (!el || el.tagName === "SELECT" || el.type === "checkbox") return;
+      leerControl(el);
+      clearTimeout(t); t = setTimeout(aplicarFiltros, 160); // escribir: espera a que termines
+    });
+    $("#filtros").addEventListener("change", (e) => {
+      const el = e.target.closest("[data-f]");
+      if (!el) return;
+      leerControl(el);
+      clearTimeout(t); aplicarFiltros();
+    });
+    $("#activos").addEventListener("click", (e) => { const b = e.target.closest("[data-quitar]"); if (b) quitarFiltro(b.dataset.quitar); });
+    $("#btn-telefonos").addEventListener("click", copiarTelefonos);
+    // «/» lleva al buscador (si no estás escribiendo en otro campo)
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable]") || $("#ficha").open || $("#vista-lista").hidden) return;
+      e.preventDefault();
+      $("#f-q").focus();
+    });
 
     // Abrir ficha (clic o Enter en el boleto, sin robar los enlaces)
     $("#lista").addEventListener("click", (e) => {
@@ -1269,12 +1427,13 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     }
     const entidades = [...new Set(LEADS.map((l) => l.es))].sort(ordenEntidades);
     $("#f-entidad").insertAdjacentHTML("beforeend", entidades.map((c) => `<option>${esc(c)}</option>`).join(""));
-    llenarMunicipios();
+    cargarFiltros();
     $("#pie-fuente").textContent = `Fuente: ${META.fuente || "INEGI, DENUE"}. Generado el ${META.generado || ""}. Reseñas y web: Google Maps (Places API) cuando está disponible, o capturadas a mano.`;
     etiquetaTema();
     // En el celular el panorama empieza plegado: la socia llega directo a las fichas.
     if (matchMedia("(max-width: 640px)").matches) $("#panorama-caja").open = false;
     pintarLoteria();
+    sincronizarControles();
     enlazar();
     aplicarFiltros();
     pintarMarcador();

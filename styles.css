@@ -245,6 +245,37 @@ main { max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 4r
 .chip--atajo[aria-pressed="true"],
 .chip:has(input:checked) { border-color: var(--texto); background: var(--texto); color: var(--fondo); }
 
+/* Más filtros: por número y por detalles */
+.mas-filtros { grid-column: 1 / -1; }
+.mas-filtros > summary {
+  display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; list-style: none;
+  font-size: var(--t-xs); font-weight: 700; color: var(--texto-2); padding: .2rem 0;
+}
+.mas-filtros > summary::-webkit-details-marker { display: none; }
+.mas-filtros > summary::before { content: "+"; font-size: 1rem; line-height: 1; width: 1ch; }
+.mas-filtros[open] > summary::before { content: "−"; }
+.mas-filtros > summary:hover { color: var(--texto); }
+.mas-filtros__rejilla {
+  display: grid; gap: .6rem .8rem; margin: .5rem 0 .6rem;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+}
+.mas-filtros .campo input[type="search"] { padding-left: .75rem; }
+.mas-filtros[open] { max-height: 60vh; overflow-y: auto; }
+
+/* Filtros activos */
+.activos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.activos:empty { display: none; }
+.pildora {
+  display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;
+  font: inherit; font-size: var(--t-xs); font-weight: 600; color: var(--texto);
+  border: 1.5px solid var(--texto); border-radius: var(--r-chip); padding: .25rem .7rem;
+  background: var(--papel-2);
+}
+.pildora span { font-size: 1rem; line-height: 1; color: var(--texto-2); }
+.pildora:hover span { color: var(--rosa); }
+.pildora--limpiar { border-color: transparent; background: none; color: var(--texto-2); text-decoration: underline; }
+.pildora--limpiar:hover { color: var(--texto); }
+
 /* ---------------- Lista de fichas ---------------- */
 .lista-cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin: 1.4rem 0 .8rem; }
 .lista-cabeza p { color: var(--texto-2); font-size: var(--t-s); }

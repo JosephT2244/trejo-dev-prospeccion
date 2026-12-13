@@ -81,12 +81,12 @@
       <form class="filtros" id="filtros" role="search" onsubmit="return false">
         <label class="campo campo--buscar">
           <span class="sr">Buscar</span>
-          <input id="f-q" type="search" placeholder="Busca por nombre, colonia o giro" autocomplete="off">
+          <input id="f-q" data-f="q" type="search" placeholder="Nombre, teléfono, CP, correo, colonia…" title="Busca por nombre, teléfono, código postal, correo, colonia o giro. Atajo: tecla /" autocomplete="off">
         </label>
         <label class="campo"><span>Estado</span><select id="f-entidad"><option value="">Todos</option></select></label>
-        <label class="campo"><span>Municipio</span><select id="f-municipio"><option value="">Todos</option></select></label>
+        <label class="campo"><span>Municipio</span><select id="f-municipio" data-f="municipio"><option value="">Todos</option></select></label>
         <label class="campo"><span>Avance</span>
-          <select id="f-estado">
+          <select id="f-estado" data-f="estado">
             <option value="">Todos</option>
             <option value="nuevo">Sin llamar</option>
             <option value="nocontesto">No contestó</option>
@@ -98,30 +98,94 @@
           </select>
         </label>
         <label class="campo"><span>Ordenar</span>
-          <select id="f-orden">
+          <select id="f-orden" data-f="orden">
             <option value="c" selected>Ficha completa</option>
             <option value="p">Puntuación</option>
             <option value="n">Nombre</option>
             <option value="e">Tamaño</option>
+            <option value="fl">Flujo de gente</option>
+            <option value="viejo">Más antiguos</option>
+            <option value="nuevo">Más recientes en el INEGI</option>
             <option value="reciente">Último movimiento</option>
           </select>
         </label>
         <label class="campo campo--rango"><span>Puntuación mínima <output id="f-min-v">0</output></span>
-          <input id="f-min" type="range" min="0" max="100" step="5" value="0">
+          <input id="f-min" data-f="min" type="range" min="0" max="100" step="5" value="0">
         </label>
         <div class="interruptores">
           <button class="chip chip--atajo" type="button" data-atajo="Hidalgo">Solo Hidalgo</button>
           <button class="chip chip--atajo" type="button" data-atajo="Ciudad de México">Solo CDMX</button>
-          <label class="chip"><input type="checkbox" id="f-prioridad" checked> Primero Hidalgo y CDMX</label>
-          <label class="chip"><input type="checkbox" id="f-sinweb"> Solo sin web</label>
-          <label class="chip"><input type="checkbox" id="f-correo"> Con correo</label>
-          <label class="chip"><input type="checkbox" id="f-nombre"> Nombre fácil de buscar</label>
+          <label class="chip"><input type="checkbox" id="f-prioridad" data-f="prioridad" checked> Primero Hidalgo y CDMX</label>
+          <label class="chip"><input type="checkbox" id="f-sinweb" data-f="sinweb"> Solo sin web</label>
+          <label class="chip"><input type="checkbox" id="f-correo" data-f="correo"> Con correo</label>
+          <label class="chip"><input type="checkbox" id="f-nombre" data-f="nombre"> Nombre fácil de buscar</label>
         </div>
+
+        <!-- Filtros por número y por detalles del negocio -->
+        <details class="mas-filtros" id="mas-filtros">
+          <summary>Más filtros <span class="globo" id="globo-mas" hidden></span></summary>
+          <div class="mas-filtros__rejilla">
+            <label class="campo"><span>Teléfono</span>
+              <select id="f-tel" data-f="tel">
+                <option value="">Cualquiera</option>
+                <option value="si">Con teléfono</option>
+                <option value="no">Sin teléfono</option>
+                <option value="ambos">Con teléfono y correo</option>
+              </select>
+            </label>
+            <label class="campo"><span>Lada o inicio del número</span>
+              <input id="f-lada" data-f="lada" type="search" inputmode="numeric" placeholder="Ej. 771, 55, 33" autocomplete="off">
+            </label>
+            <label class="campo"><span>Código postal</span>
+              <input id="f-cp" data-f="cp" type="search" inputmode="numeric" placeholder="Ej. 42000 o 420" autocomplete="off">
+            </label>
+            <label class="campo"><span>Personas</span>
+              <select id="f-tam" data-f="tam">
+                <option value="">Cualquier tamaño</option>
+                <option value="0–5">0 a 5</option>
+                <option value="6–10">6 a 10</option>
+                <option value="11–30">11 a 30</option>
+                <option value="31–50">31 a 50</option>
+                <option value="51+">Más de 50</option>
+              </select>
+            </label>
+            <label class="campo"><span>Antigüedad en el INEGI</span>
+              <select id="f-antig" data-f="antig">
+                <option value="">Cualquiera</option>
+                <option value="n3">Nuevos (menos de 3 años)</option>
+                <option value="5">Más de 5 años</option>
+                <option value="10">Más de 10 años</option>
+                <option value="15">Más de 15 años (los más antiguos)</option>
+              </select>
+            </label>
+            <label class="campo"><span>Flujo de gente</span>
+              <select id="f-flujo" data-f="flujo">
+                <option value="0">Cualquiera</option>
+                <option value="30">Medio o más</option>
+                <option value="55">Alto o más</option>
+                <option value="80">Muy alto</option>
+              </select>
+            </label>
+          </div>
+          <div class="interruptores">
+            <label class="chip"><input type="checkbox" data-f="completa"> Ficha completa</label>
+            <label class="chip"><input type="checkbox" data-f="info"> Con info para la página</label>
+            <label class="chip"><input type="checkbox" data-f="avenida"> Sobre avenida</label>
+            <label class="chip"><input type="checkbox" data-f="plaza"> En plaza o edificio</label>
+            <label class="chip"><input type="checkbox" data-f="resenas"> Con reseñas en Maps</label>
+            <label class="chip"><input type="checkbox" data-f="notas"> Con notas</label>
+            <label class="chip"><input type="checkbox" data-f="vencidas"> Rellamada vencida</label>
+            <label class="chip"><input type="checkbox" data-f="ocultarDesc"> Ocultar «No le interesa»</label>
+          </div>
+        </details>
       </form>
+
+      <div class="activos" id="activos" aria-label="Filtros activos"></div>
 
       <div class="lista-cabeza">
         <p id="conteo" aria-live="polite"></p>
         <div class="lista-cabeza__acciones">
+          <button class="boton boton--suave" id="btn-telefonos" type="button">Copiar teléfonos</button>
           <button class="boton boton--suave" id="btn-csv" type="button">Exportar CSV</button>
           <button class="boton boton--suave" id="btn-exportar" type="button">Guardar progreso</button>
           <label class="boton boton--suave">Cargar progreso<input id="in-importar" type="file" accept="application/json" hidden></label>
