@@ -239,8 +239,13 @@
       if (m.rc) p += Math.min(20, Math.round(6.7 * Math.log10(m.rc + 1))); // reseñas = clientes
       if (m.w) return Math.min(45, p - 40);               // sí tiene web: baja a frío
     }
+    p += bonoPlan(l);                                       // el que necesita un plan más caro sube
     return Math.max(0, Math.min(100, p));
   }
+
+  // Puntos extra según el plan recomendado: más venta para Ferveeph (precio de arranque y renovación).
+  const BONO_PLAN = { web: 0, dinamico: 4, tienda: 8, app: 11, ia: 16 };
+  function bonoPlan(l) { return BONO_PLAN[recomendar(l).plan] || 0; }
 
   function nivel(p) {
     if (p >= 80) return ["prioritario", "Prioritario"];
@@ -844,7 +849,7 @@
             <option value="si" ${s.mw === "si" ? "selected" : ""}>Sí tiene</option>
           </select>
         </label>
-        <p class="boleto__lugar">Puntuación con estos datos: <b>${puntaje(l)}</b> (del INEGI: ${l.p}).</p>
+        <p class="boleto__lugar">Puntuación con estos datos: <b>${puntaje(l)}</b> (del INEGI: ${l.p}${bonoPlan(l) ? `; +${bonoPlan(l)} porque le toca ${esc(PLAN[recomendar(l).plan].nombre)}` : ""}).</p>
       </section>`;
   }
 
