@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!--! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ -->
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Entrar · La Lista</title>
+  <meta name="description" content="Entrada del equipo a La Lista.">
+  <meta name="theme-color" content="#1E1B4B">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="base.js"></script>
+</head>
+<body data-pagina="entrar">
+  <main id="contenido" class="perdida entrar">
+    <svg viewBox="0 0 200 260" aria-hidden="true" focusable="false">
+      <rect x="3" y="3" width="194" height="254" rx="16" fill="#fff" stroke="#1E1B4B" stroke-width="5"/>
+      <rect x="14" y="14" width="172" height="200" rx="8" fill="#E6007E" stroke="#1E1B4B" stroke-width="3"/>
+      <circle cx="80" cy="94" r="28" fill="none" stroke="#FFB81C" stroke-width="16"/>
+      <path fill="none" stroke="#FFB81C" stroke-width="16" stroke-linecap="round" d="M100 114l54 54M136 150l-16 16M154 168l-14 14"/>
+      <text x="100" y="244" text-anchor="middle" font-family="'Bowlby One','Arial Black',sans-serif" font-size="19" fill="#1E1B4B">LA LLAVE</text>
+    </svg>
+    <h1>Entra a La Lista</h1>
+    <p>Escribe la clave del equipo. Se pide una sola vez en cada navegador.</p>
+    <form method="post" action="entrar">
+      <input type="hidden" name="volver" value="/">
+      <input type="text" name="usuario" value="equipo" autocomplete="username" hidden>
+      <label>Clave del equipo<input type="password" name="clave" autocomplete="current-password" required autofocus></label>
+      <p class="entrar__error" data-error role="alert" hidden></p>
+      <button class="boton boton--rosa" type="submit">Entrar</button>
+    </form>
+  </main>
+</body>
+</html>
+<!--! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ -->

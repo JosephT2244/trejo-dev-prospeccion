@@ -182,10 +182,15 @@
   const leerGuardado = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { return null; } };
   const S = Object.assign({ leads: {}, objeciones: [], log: [], ajustes: {} }, leerGuardado() || {});
   S.ajustes = Object.assign({ nombre: "", agencia: "", ciudad: "", github: "" }, S.ajustes);
+  S.objBorradas = S.objBorradas || {}; // objeción -> cuándo se borró, para que no reviva al llegar del equipo
 
   // Junta otro avance con el de esta página. Por negocio gana el cambio más reciente y las notas
   // se suman sin repetir; el registro de llamadas también se suma. Los datos propios y las objeciones
   // los toma de la versión editada más tarde, o los suma si es un respaldo que se está cargando.
+  const NO_CAMPOS = new Set(["notas", "borrador", "ts", "tsc"]);
+  const horaDe = (l, k) => (l.tsc ? l.tsc[k] || 0 : l.ts || 0);
+  // Avance antiguo sin horas por dato: cada dato toma la hora del negocio.
+  const horasDe = (l) => l.tsc || Object.fromEntries(Object.keys(l).filter((k) => !NO_CAMPOS.has(k)).map((k) => [k, l.ts || 0]));
   function mezclar(otro, sumarObjeciones) {
     const c = { ids: [], log: false, guion: false };
     if (!otro) return c;
@@ -193,24 +198,60 @@
       const mio = S.leads[id];
       if (!mio) { S.leads[id] = v; c.ids.push(id); return; }
       const notas = [...(mio.notas || []), ...(v.notas || [])].filter((n, i, arr) => arr.findIndex((x) => x.t === n.t && x.txt === n.txt) === i).sort((a, b) => a.t.localeCompare(b.t));
-      const suyo = (v.ts || 0) > (mio.ts || 0);
-      if (suyo || notas.length !== (mio.notas || []).length) c.ids.push(id);
-      S.leads[id] = Object.assign({}, suyo ? Object.assign({}, mio, v) : Object.assign({}, v, mio), { notas });
+      // Dato por dato gana la hora más reciente; sin horas por dato (avance antiguo) cuenta la del negocio.
+      const nuevo = Object.assign({}, mio, { notas, ts: Math.max(mio.ts || 0, v.ts || 0) });
+      const tsc = Object.assign({}, horasDe(mio));
+      let cambio = notas.length !== (mio.notas || []).length;
+      Object.keys(v).forEach((k) => {
+        if (NO_CAMPOS.has(k)) return;
+        const suyo = horaDe(v, k), mia = k in mio ? horaDe(mio, k) : -1;
+        if (suyo <= mia) return;
+        if (nuevo[k] !== v[k]) cambio = true;
+        nuevo[k] = v[k];
+        tsc[k] = suyo;
+      });
+      nuevo.tsc = tsc;
+      if (cambio) c.ids.push(id);
+      S.leads[id] = nuevo;
     });
     const vistos = new Set(S.log.map((e) => e.t + e.id));
     (otro.log || []).forEach((e) => { if (!vistos.has(e.t + e.id)) { S.log.push(e); c.log = true; } });
     if (c.log) S.log.sort((a, b) => a.t.localeCompare(b.t));
     if ((otro.guardado || 0) > (S.guardado || 0)) S.guardado = otro.guardado;
-    if (sumarObjeciones) {
-      (otro.objeciones || []).forEach((o) => { if (!S.objeciones.some((x) => x.o === o.o)) { S.objeciones.push(o); c.guion = true; } });
-      if (c.guion) S.tsGuion = Date.now();
-    } else if ((otro.tsGuion || 0) > (S.tsGuion || 0)) {
-      S.objeciones = otro.objeciones || [];
+    // Objeciones una por una (por su hora y las borradas), venga de otra pestaña, de un respaldo o de la base.
+    const lista = [
+      ...(otro.objeciones || []).map((o) => ({ o: o.o, r: o.r, ts: o.ts || otro.tsGuion || 1 })),
+      ...Object.entries(otro.objBorradas || {}).map(([o, ts]) => ({ o, borrada: true, ts })),
+      ...(otro.objecionesNube || []),
+    ];
+    if (mezclarObjeciones(lista)) c.guion = true;
+    // Los datos propios solo pasan entre pestañas del mismo navegador (no de un respaldo ni del equipo).
+    if (!sumarObjeciones && (otro.tsGuion || 0) > (S.tsGuion || 0)) {
       S.ajustes = Object.assign({}, S.ajustes, otro.ajustes);
       S.tsGuion = otro.tsGuion;
       c.guion = true;
     }
     return c;
+  }
+
+  // Objeciones que llegan de la base del equipo: por objeción gana la versión más reciente,
+  // y una borrada se queda borrada hasta que alguien la vuelva a escribir.
+  function mezclarObjeciones(lista) {
+    let cambio = false;
+    lista.forEach((x) => {
+      if (!x || typeof x.o !== "string") return;
+      const i = S.objeciones.findIndex((y) => y.o === x.o);
+      const mia = i >= 0 ? S.objeciones[i] : null;
+      if (x.borrada) {
+        if ((S.objBorradas[x.o] || 0) < x.ts) { S.objBorradas[x.o] = x.ts; cambio = true; }
+        if (mia && (mia.ts || 0) < x.ts) S.objeciones.splice(i, 1);
+        return;
+      }
+      if ((S.objBorradas[x.o] || 0) >= x.ts) return;
+      if (!mia) { S.objeciones.push({ o: x.o, r: x.r, ts: x.ts }); cambio = true; }
+      else if ((mia.ts || 0) < x.ts) { if (mia.r !== x.r) { mia.r = x.r; cambio = true; } mia.ts = x.ts; }
+    });
+    return cambio;
   }
 
   // Copia en IndexedDB: localStorage lo comparten todas las páginas de josepht2244.github.io,
@@ -230,15 +271,20 @@
     r.onerror = () => ok(null);
   })).catch(() => null);
 
-  function guardar() {
+  // «subir» en falso cuando lo guardado acaba de llegar de la base del equipo (no hace falta devolverlo).
+  function guardar(subir = true) {
     mezclar(leerGuardado()); // lo que otra pestaña haya guardado mientras tanto
     S.guardado = Date.now();
     const txt = JSON.stringify(S);
     try { localStorage.setItem(CLAVE, txt); } catch (e) { aviso("Este navegador no deja guardar: descarga un respaldo"); }
     respaldar(txt);
     pintarGuardado();
+    if (subir && window.Sincronia) Sincronia.programar();
   }
-  const st = (id) => S.leads[id] || (S.leads[id] = { estado: "nuevo", notas: [] });
+  const st = (id) => S.leads[id] || (S.leads[id] = { estado: "nuevo", notas: [], tsc: {} });
+  // Cada dato del negocio lleva su propia hora («tsc»): al juntar con el equipo gana el más reciente
+  // por dato, así anotar la cita no regresa el estado que cambió el otro.
+  const marcar = (s, campo) => { const t = Date.now(); (s.tsc || (s.tsc = horasDe(s)))[campo] = t; s.ts = t; };
   const stLeer = (id) => S.leads[id] || { estado: "nuevo", notas: [] };
 
   /* ---------------------------------------------------------------
@@ -615,7 +661,7 @@
      --------------------------------------------------------------- */
   function cartaHTML(k, cuenta, extra) {
     const s = SECTORES[k];
-    return `<button class="carta" role="listitem" type="button" data-sector="${k}" aria-pressed="${F.sector === k}" data-css="--c:${s.tinta}">
+    return `<button class="carta" type="button" data-sector="${k}" aria-pressed="${F.sector === k}" data-css="--c:${s.tinta}">
       <span class="carta__marco">
         <svg class="carta__icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[k]}</svg>
         <span class="carta__dato">${num(cuenta)} negocios${extra}</span>
@@ -627,7 +673,7 @@
   function pintarLoteria() {
     const cuenta = {};
     LEADS.forEach((l) => (cuenta[l.s] = (cuenta[l.s] || 0) + 1));
-    const todas = `<button class="carta carta--todas" role="listitem" type="button" data-sector="" aria-pressed="${!F.sector}">
+    const todas = `<button class="carta carta--todas" type="button" data-sector="" aria-pressed="${!F.sector}">
       <span class="carta__marco"><span></span><span class="carta__dato">${num(LEADS.length)} negocios</span></span>
       <span class="carta__nombre">La Lista</span></button>`;
     $("#loteria").innerHTML = todas + ORDEN_SECTORES.filter((k) => cuenta[k]).map((k) => cartaHTML(k, cuenta[k], "")).join("");
@@ -733,7 +779,7 @@
     const m = infoMaps(l);
     const resenas = m && m.rc ? `<span class="etiqueta">★ ${m.r ?? "–"} · ${num(m.rc)} reseñas</span>` : "";
     const llamado = LLAMADAS.has(s.estado) ? " boleto--llamado" : "";
-    return `<article class="boleto${llamado}${s.estado === "descartado" ? " boleto--descartado" : ""}" role="listitem" data-id="${l.i}" tabindex="0" aria-label="${esc(l.n)}, puntuación ${p}">
+    return `<article class="boleto${llamado}${s.estado === "descartado" ? " boleto--descartado" : ""}" data-id="${l.i}" tabindex="0" aria-label="${esc(l.n)}, puntuación ${p}">
       <div class="boleto__talon tono-${cls}">
         <span class="boleto__puntos">${p}</span>
         <span class="boleto__nivel">${txt}</span>
@@ -789,7 +835,7 @@
   function cambiarEstado(l, estado) {
     const s = st(l.i);
     s.estado = estado;
-    s.ts = Date.now();
+    marcar(s, "estado");
     S.log.push({ t: new Date().toISOString(), id: l.i, e: estado });
     guardar();
     pintarFicha();
@@ -876,7 +922,7 @@
       <section class="bloque formulario">
         <h3>Notas de la llamada</h3>
         <label class="sr" for="nota-nueva">Nota nueva</label>
-        <textarea id="nota-nueva" placeholder="Ej. El dueño se llama Rafa, llega a las 10. Le interesa el botón de WhatsApp.">${esc(s.borrador || "")}</textarea>
+        <textarea id="nota-nueva" maxlength="20000" placeholder="Ej. El dueño se llama Rafa, llega a las 10. Le interesa el botón de WhatsApp.">${esc(s.borrador || "")}</textarea>
         <button class="boton" type="button" data-accion="nota">Guardar nota</button>
         <ul class="notas">${(s.notas || []).slice().reverse().map((n) => `<li><time>${new Date(n.t).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</time>${esc(n.txt)}</li>`).join("") || '<li>Aún no hay notas.</li>'}</ul>
       </section>
@@ -1341,8 +1387,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       </div>
       <section class="guion-paso formulario">
         <h2>¿Te dijeron algo nuevo que se repite?</h2>
-        <label>Lo que dicen<input id="obj-o" placeholder="Ej. Ahorita no, es temporada baja"></label>
-        <label>Tu mejor respuesta<textarea id="obj-r"></textarea></label>
+        <label>Lo que dicen<input id="obj-o" maxlength="500" placeholder="Ej. Ahorita no, es temporada baja"></label>
+        <label>Tu mejor respuesta<textarea id="obj-r" maxlength="5000"></textarea></label>
         <button class="boton" type="button" data-accion="objecion">Agregar objeción</button>
       </section>
 
@@ -1418,7 +1464,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
         const otro = JSON.parse(r.result);
         if (!otro || typeof otro !== "object" || typeof otro.leads !== "object") throw new Error("no es un progreso");
         mezclar(otro, true);
-        guardar();
+        guardar(false);
+        if (window.Sincronia) Sincronia.subirTodo();
         aplicarFiltros();
         pintarMarcador();
         aviso("Progreso cargado y combinado");
@@ -1518,12 +1565,16 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       if (acc.dataset.accion === "brief") copiar(briefTexto(abierto), "Brief copiado: pégalo en Claude");
       if (acc.dataset.accion === "demo-listo") { cambiarEstado(abierto, "demo"); aviso("Marcado como demo listo"); }
     });
+    ficha.addEventListener("input", (e) => { if (e.target.dataset.campo) e.target.dataset.editado = "1"; });
+    ficha.addEventListener("focusout", (e) => {
+      if (fichaVieja && !(e.relatedTarget && ficha.contains(e.relatedTarget))) setTimeout(refrescarFicha, 0);
+    });
     ficha.addEventListener("change", (e) => {
       const c = e.target.dataset.campo;
       if (!c) return;
       const s = st(abierto.i);
       s[c] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-      s.ts = Date.now();
+      marcar(s, c);
       guardar();
       if (["mrc", "mr", "mw", "cita", "rellamar"].includes(c)) { pintarFicha(); pintarMarcador(); }
       refrescarBoleto(abierto);
@@ -1559,11 +1610,17 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       if (e.target.closest('[data-accion="objecion"]')) {
         const o = $("#obj-o").value.trim(), r = $("#obj-r").value.trim();
         if (!o || !r) return aviso("Escribe la objeción y tu respuesta");
-        S.objeciones.push({ o, r }); S.tsGuion = Date.now();
+        const ahora = Date.now(), ya = S.objeciones.find((x) => x.o === o);
+        if (ya) Object.assign(ya, { r, ts: ahora }); else S.objeciones.push({ o, r, ts: ahora });
+        delete S.objBorradas[o]; S.tsGuion = ahora;
         guardar(); pintarGuion(); aviso("Objeción agregada");
       }
       const b = e.target.closest("[data-borrar-obj]");
-      if (b) { S.objeciones.splice(+b.dataset.borrarObj, 1); S.tsGuion = Date.now(); guardar(); pintarGuion(); }
+      if (b) {
+        const [x] = S.objeciones.splice(+b.dataset.borrarObj, 1);
+        if (x) S.objBorradas[x.o] = Date.now();
+        S.tsGuion = Date.now(); guardar(); pintarGuion();
+      }
     });
   }
 
@@ -1580,6 +1637,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const s = st(abierto.i);
     s.notas.push({ t: new Date().toISOString(), txt });
     s.borrador = "";
+    if (!s.tsc) s.tsc = horasDe(s); // los datos guardan su hora: la nota no los hace «nuevos»
     s.ts = Date.now();
     return true;
   }
@@ -1598,11 +1656,12 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const el = document.activeElement;
     if (!el || !el.dataset) return false;
     if (el.dataset.campo && abierto) {
+      if (!el.dataset.editado) return false;
       const v = el.type === "checkbox" ? el.checked : el.value;
       const s = st(abierto.i);
       if ((s[el.dataset.campo] ?? (el.type === "checkbox" ? false : "")) === v) return false;
       s[el.dataset.campo] = v;
-      s.ts = Date.now();
+      marcar(s, el.dataset.campo);
       return true;
     }
     if (el.dataset.ajuste) {
@@ -1615,13 +1674,18 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     return false;
   }
 
-  function guardarProgreso() {
+  async function guardarProgreso() {
     confirmarCampo();
     const nota = guardarNota();
-    guardar();
+    guardar(false);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (nota) pintarFicha();
-    aviso(nota ? "Nota y progreso guardados" : "Progreso guardado en este equipo");
+    if (!window.Sincronia) return aviso(nota ? "Nota y progreso guardados" : "Progreso guardado en este equipo");
+    aviso(nota ? "Nota guardada, compartiendo…" : "Guardado, compartiendo…");
+    const ok = await Sincronia.ahora();
+    pintarGuardado();
+    if (ok) aviso(nota ? "Nota guardada y compartida con el equipo" : "Progreso guardado y compartido con el equipo");
+    else aviso(Sincronia.estado() === "sin-sesion" ? "Guardado aquí. Vuelve a entrar con la clave para compartirlo" : "Guardado aquí. Se compartirá en cuanto haya conexión");
   }
 
   // «Guardado hoy a las 11:24» junto al botón.
@@ -1630,7 +1694,33 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     const d = new Date(S.guardado);
     const hora = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
     const txt = fechaLocal(d) === hoyISO() ? `Guardado hoy a las ${hora}` : `Guardado el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} a las ${hora}`;
-    $$("[data-guardado]").forEach((el) => { el.textContent = txt; });
+    const nube = window.Sincronia ? Sincronia.estado() : "";
+    $$("[data-guardado]").forEach((el) => {
+      el.textContent = txt + (NUBE[nube] || "");
+      if (nube !== "sin-sesion") return;
+      // La sesión terminó: un enlace para volver a entrar y regresar a esta misma página.
+      const a = document.createElement("a");
+      a.href = "entrar.html?volver=" + encodeURIComponent("/" + location.pathname.split("/").pop() + location.search);
+      a.textContent = "Entrar de nuevo";
+      el.append(" ", a);
+    });
+  }
+  const NUBE = {
+    listo: " · compartido con el equipo",
+    subiendo: " · compartiendo…",
+    "sin-conexion": " · sin conexión, se compartirá al volver",
+    "sin-sesion": " · tu sesión terminó y no se está compartiendo.",
+  };
+
+  // La ficha abierta enseña lo que llegó del equipo. Si estás escribiendo en ella, espera a que salgas
+  // del campo para no moverte el cursor; la nota a medias se guarda como borrador y vuelve a salir.
+  let fichaVieja = false;
+  function refrescarFicha() {
+    const el = document.activeElement;
+    if (el && $("#ficha").contains(el) && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) { fichaVieja = true; return; }
+    fichaVieja = false;
+    guardarBorrador();
+    pintarFicha();
   }
 
   // Llegó avance de otra pestaña o de la copia en IndexedDB: se pinta de nuevo lo que cambió.
@@ -1641,6 +1731,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     if (VISTA === "inicio") pintarInicio();
     if (VISTA === "guion" && c.guion) pintarGuion();
     if (!LEADS.length) return;
+    if (abierto && $("#ficha").open && c.ids.includes(abierto.i)) refrescarFicha();
     if (VISTA === "agenda" && !$("#ficha").open) pintarAgenda();
     if (VISTA === "lista") {
       if (c.ids.length > 50) return aplicarFiltros();
@@ -1648,11 +1739,36 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     }
   }
 
+  // Autoguardado: lo que estés escribiendo (un campo o la nota a medias) se guarda solo, sin esperar al botón.
+  // La nota a medias queda como borrador del negocio; se vuelve nota al tocar «Guardar progreso».
+  const CADA_AUTOGUARDADO = 20000;
+  function autoguardar() {
+    if (confirmarCampo() | guardarBorrador()) guardar();
+  }
+
+  // Antes de cerrar o salir: se guarda todo y se manda al equipo. El navegador pregunta si quedó una nota
+  // escrita sin guardar, o cambios que no se pudieron compartir (sin conexión o sin sesión).
+  function antesDeSalir(e) {
+    autoguardar();
+    const notaSinGuardar = Boolean(abierto && $("#ficha") && $("#ficha").open && ($("#nota-nueva")?.value || "").trim());
+    let sinCompartir = false;
+    if (window.Sincronia && Sincronia.porSubir()) {
+      sinCompartir = Sincronia.estado() === "sin-conexion" || Sincronia.estado() === "sin-sesion";
+      Sincronia.ahora(); // sale con keepalive: termina aunque la página se cierre
+    }
+    if (notaSinGuardar || sinCompartir) {
+      e.preventDefault();
+      e.returnValue = ""; // navegadores anteriores
+    }
+  }
+
   function enlazarGuardado() {
     document.addEventListener("click", (e) => { if (e.target.closest("[data-guardar]")) guardarProgreso(); });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden" && (confirmarCampo() | guardarBorrador())) guardar();
+      if (document.visibilityState === "hidden") autoguardar();
     });
+    setInterval(autoguardar, CADA_AUTOGUARDADO);
+    addEventListener("beforeunload", antesDeSalir);
     // Otra pestaña guardó: esta se pone al día para no enseñar ni volver a guardar un avance viejo.
     // Si otra página del dominio borró el localStorage, esta lo vuelve a escribir.
     addEventListener("storage", (e) => {
@@ -1670,6 +1786,105 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       else if (!r) respaldar(JSON.stringify(S));
     });
     pintarGuardado();
+  }
+
+  /* ---------------------------------------------------------------
+     Equipo: avance compartido y mudanza desde la dirección anterior
+     --------------------------------------------------------------- */
+  // Llegó avance del equipo (la base compartida): se junta y se pinta, sin volver a subirlo.
+  function aplicarNube(otro) {
+    const c = mezclar(otro);
+    if (c.ids.length || c.log || c.guion) { guardar(false); repintar(c); }
+  }
+
+  function iniciarEquipo() {
+    if (!window.Sincronia || /\.github\.io$/.test(location.hostname)) return;
+    let avisado = false;
+    Sincronia.iniciar({
+      estado: () => S,
+      aplicar: aplicarNube,
+      alCambiar: (e) => {
+        pintarGuardado();
+        if (e === "sin-sesion" && !avisado) { avisado = true; aviso("Tu sesión terminó: recarga la página y escribe la clave para compartir el avance"); }
+      },
+    });
+    ofrecerMudanza();
+    enlazarMudanza();
+  }
+
+  // La Lista vivía en josepht2244.github.io y ese avance se quedó en cada navegador. Con un clic se abre la
+  // dirección anterior en una ventanita que lo devuelve por postMessage; aquí se junta y se sube al equipo.
+  // Allá no se borra nada.
+  // En la prueba local, la «dirección anterior» es la copia servida en el puerto 8767.
+  const LOCAL = location.hostname === "localhost";
+  const ANTERIOR = LOCAL ? "http://localhost:8767" : "https://josepht2244.github.io";
+  const CLAVE_MUDANZA = "lista.mudanza";
+  // Botón fijo junto a los respaldos: por si alguien cerró el aviso sin traer su avance.
+  function enlazarMudanza() {
+    const b = $("#btn-mudanza");
+    if (!b) return;
+    if (/\.github\.io$/.test(location.hostname)) return b.remove();
+    b.addEventListener("click", () => traerMudanza(b, () => {
+      try { localStorage.setItem(CLAVE_MUDANZA, new Date().toISOString()); } catch (e) { /* sin almacenamiento */ }
+      const caja = $(".mudanza");
+      if (caja) caja.remove();
+    }));
+  }
+
+  function ofrecerMudanza() {
+    if (!["inicio", "lista", "agenda"].includes(VISTA)) return;
+    try { if (localStorage.getItem(CLAVE_MUDANZA)) return; } catch (e) { return; }
+    const caja = document.createElement("aside");
+    caja.className = "mudanza";
+    caja.setAttribute("aria-label", "Avance de la dirección anterior");
+    caja.innerHTML = `<p><b>¿Anotaste avance en la dirección anterior de La Lista?</b> Tráelo aquí para compartirlo con el equipo. Hazlo en el mismo navegador donde lo anotaste.</p>
+      <div class="mudanza__acciones"><button class="boton boton--rosa" type="button" data-mudanza="traer">Traer mi avance</button><button class="boton boton--suave" type="button" data-mudanza="no">No tenía avance</button></div>`;
+    const cerrar = () => { try { localStorage.setItem(CLAVE_MUDANZA, new Date().toISOString()); } catch (e) { /* se vuelve a ofrecer */ } caja.remove(); };
+    caja.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mudanza]");
+      if (!b) return;
+      if (b.dataset.mudanza === "no") return cerrar();
+      traerMudanza(b, cerrar);
+    });
+    document.body.append(caja);
+  }
+
+  function traerMudanza(boton, cerrar) {
+    const ventana = window.open(`${ANTERIOR}${LOCAL ? "" : "/trejo-dev-prospeccion"}/mudanza.html`, "la-lista-mudanza", "popup,width=460,height=360");
+    if (!ventana) return aviso("Tu navegador bloqueó la ventana: permite ventanas emergentes para este sitio");
+    boton.disabled = true;
+    const plazo = setTimeout(() => terminar(null), 20000);
+    function terminar(avances) {
+      clearTimeout(plazo);
+      removeEventListener("message", oir);
+      boton.disabled = false;
+      if (!avances) return aviso("No llegó el avance de la dirección anterior. Inténtalo otra vez");
+      const antes = Object.keys(S.leads).length;
+      let leidos = 0;
+      avances.forEach((txt) => {
+        try {
+          const otro = JSON.parse(txt);
+          if (!otro || typeof otro !== "object" || typeof otro.leads !== "object") return;
+          mezclar(otro, true);
+          // Es la misma persona en el mismo navegador: sus datos propios vienen con ella si aquí están vacíos.
+          Object.entries(otro.ajustes || {}).forEach(([k, v]) => { if (v && !S.ajustes[k]) S.ajustes[k] = v; });
+          leidos++;
+        } catch (e) { /* copia ilegible: se usa la otra */ }
+      });
+      if (!leidos) { cerrar(); return aviso("La dirección anterior no tenía avance en este navegador"); }
+      S.tsGuion = Date.now();
+      guardar(false);
+      Sincronia.subirTodo();
+      repintar({ ids: Object.keys(S.leads), log: true, guion: true });
+      cerrar();
+      const nuevos = Object.keys(S.leads).length - antes;
+      aviso(nuevos > 0 ? `Listo: ${nuevos === 1 ? "llegó 1 negocio" : `llegaron ${num(nuevos)} negocios`} con avance y se están compartiendo` : "Listo: tu avance ya estaba aquí y se está compartiendo");
+    }
+    function oir(e) {
+      if (e.origin !== ANTERIOR || e.source !== ventana || !e.data || e.data.tipo !== "la-lista-mudanza") return;
+      terminar(Array.isArray(e.data.avances) ? e.data.avances.filter((x) => typeof x === "string") : []);
+    }
+    addEventListener("message", oir);
   }
 
   /* ---------------------------------------------------------------
@@ -1703,6 +1918,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
   function iniciar() {
     pintarMarcador();
     enlazarGuardado();
+    iniciarEquipo();
     if (VISTA === "inicio") return pintarInicio();
     if (VISTA === "guion") { pintarGuion(); return enlazarGuion(); }
     if (VISTA === "planes") return pintarPlanes();

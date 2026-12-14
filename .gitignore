@@ -2,3 +2,7 @@
 scripts/.clave_google
 .env*
 __pycache__/
+# Worker de Cloudflare: lo armado y lo local no se suben
+nube/dist/
+nube/.wrangler/
+nube/.dev.vars

@@ -59,7 +59,7 @@
           <h2>Elige tu carta</h2>
           <p id="loteria-resumen"></p>
         </div>
-        <div class="loteria__fila" id="loteria" role="list"></div>
+        <div class="loteria__fila" id="loteria" role="group" aria-label="Sectores"></div>
       </div>
 
       <details class="panorama-caja" id="panorama-caja" open>
@@ -185,11 +185,12 @@
           <button class="boton boton--suave" type="button" id="btn-csv">Exportar CSV</button>
           <button class="boton boton--suave" type="button" id="btn-exportar">Descargar respaldo</button>
           <label class="boton boton--suave">Cargar respaldo<input id="in-importar" type="file" accept="application/json" hidden></label>
+          <button class="boton boton--suave" type="button" id="btn-mudanza">Traer avance anterior</button>
         </div>
       </div>
 
       <h2 class="sr">Negocios</h2>
-      <div class="lista" id="lista" role="list"></div>
+      <div class="lista" id="lista"></div>
       <div id="centinela" class="centinela" aria-hidden="true"></div>
     </section>
   </main>
@@ -211,6 +212,7 @@
   <script src="data/leads.js" defer></script>
   <script src="data/google.js" defer></script>
   <script src="data/perfiles.js" defer></script>
+  <script src="sincronia.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

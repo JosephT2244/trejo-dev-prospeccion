@@ -1,0 +1,30 @@
+/*! ════════════════════ Un código de: Joseph Ubaldo Trejo Hernandez, propiedad de Ferveeph, todos los derechos reservados © 2026 ════════════════════ */
+// Worker de ferveeph.com: página de espera en «/» y La Lista en /prospecciones con su base compartida (D1).
+// Armar: python -I armar.py · Ensayo: npx wrangler deploy --dry-run · Despliegue (con el OK de Joseph): npx wrangler deploy
+// Secreto (lo escribe Joseph, nunca va en archivos): npx wrangler secret put CLAVE_EQUIPO
+{
+  "name": "ferveeph",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "la-lista",
+      "database_id": "83c20bdb-d54b-43ef-9a9c-0014d8544115",
+      "migrations_dir": "migraciones"
+    }
+  ],
+  "routes": [
+    { "pattern": "ferveeph.com", "custom_domain": true },
+    { "pattern": "www.ferveeph.com", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}

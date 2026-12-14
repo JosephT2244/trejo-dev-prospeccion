@@ -148,8 +148,10 @@ html:not(.js) #btn-tema { display: none; }
 .marcador { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; font-size: var(--t-s); color: var(--texto-2); }
 .marcador b { color: var(--texto); font-weight: 700; font-variant-numeric: tabular-nums; }
 .guardar { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
-.guardar__estado { font-size: var(--t-xs); color: var(--texto-2); }
-.guardar__estado:empty { display: none; }
+/* Su renglón queda reservado: al llegar «Guardado… · compartido» no empuja la página */
+.guardar__estado { flex-basis: 100%; min-height: 1.35em; font-size: var(--t-xs); color: var(--texto-2); }
+/* Lista y agenda se pintan al llegar los negocios: el pie espera abajo y no brinca */
+body:is([data-pagina="lista"], [data-pagina="agenda"], [data-pagina="guion"], [data-pagina="planes"]) #contenido { min-height: 100svh; }
 .frijoles { display: flex; flex-wrap: wrap; gap: 3px; max-width: 230px; }
 .frijoles:empty { display: none; }
 .frijoles i {
@@ -169,7 +171,11 @@ main { display: block; max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem,
 .loteria__cabeza h2 { font-size: var(--t-l); }
 .loteria__cabeza p { color: var(--texto-2); font-size: var(--t-s); }
 
+/* Las cartas y su resumen se pintan al llegar los negocios: su lugar queda apartado para que los filtros no brinquen */
+#loteria-resumen { min-height: 1lh; }
+@media (max-width: 640px) { #loteria-resumen { min-height: 3lh; } }
 .loteria__fila {
+  min-height: calc(188px + 1.4rem);
   display: grid; grid-auto-flow: column; grid-auto-columns: 132px;
   gap: .8rem; overflow-x: auto; padding: .4rem .2rem 1rem;
   scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--linea) transparent;
@@ -196,7 +202,7 @@ main { display: block; max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem,
   overflow: hidden; position: relative;
 }
 .carta__icono { width: 62px; height: 62px; align-self: center; justify-self: center; color: #fff; filter: drop-shadow(2px 2px 0 rgba(30,27,75,.55)); }
-.carta__dato { font-size: .72rem; color: #fff; font-weight: 600; text-shadow: 0 1px 0 rgba(30,27,75,.4); }
+.carta__dato { font-size: .72rem; color: #fff; font-weight: 600; background: rgba(30,27,75,.62); padding: .05rem .4rem; border-radius: var(--r-chip); }
 .carta__nombre {
   font-family: var(--display); font-size: .92rem; line-height: 1.1;
   text-align: center; padding: .45rem .1rem .1rem; letter-spacing: .01em;
@@ -521,6 +527,30 @@ main { display: block; max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem,
 .perdida svg { width: 170px; transform: rotate(-6deg); }
 .perdida__acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 
+/* Entrada del equipo (misma carta que «La perdida») */
+.entrar p { color: var(--texto-2); max-width: 34ch; }
+.entrar form { display: grid; gap: .8rem; width: min(100%, 22rem); text-align: left; }
+.entrar label { display: grid; gap: .35rem; font-weight: 600; font-size: var(--t-s); color: var(--texto); }
+.entrar input[type="password"] {
+  width: 100%; min-height: 48px; padding: .7rem .85rem; border-radius: 10px; font: inherit; font-weight: 500;
+  border: 1.5px solid var(--linea); background: var(--papel-2); color: var(--texto);
+}
+.entrar input[type="password"]:focus-visible { outline: 3px solid var(--rosa); outline-offset: 2px; border-color: var(--texto); }
+.entrar .entrar__error { color: var(--barro); font-weight: 600; font-size: var(--t-s); max-width: none; }
+.entrar .boton { width: 100%; justify-content: center; }
+
+/* Aviso para traer el avance de la dirección anterior: flota abajo y no mueve la página (CLS 0) */
+.mudanza {
+  position: fixed; left: 0; right: 0; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 60;
+  box-sizing: border-box; width: calc(100% - 2rem); max-width: 720px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem;
+  padding: .9rem 1.1rem; background: var(--papel); border: 2px solid var(--texto); border-radius: var(--r-carta);
+  box-shadow: 4px 4px 0 var(--cempasuchil), 0 12px 32px -12px rgba(30, 27, 75, .45); font-size: var(--t-s);
+}
+.mudanza p { flex: 1 1 24rem; margin: 0; color: var(--texto-2); }
+.mudanza b { color: var(--texto); }
+.mudanza__acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+
 .aviso {
   position: fixed; left: 50%; bottom: 1.2rem; transform: translate(-50%, 150%);
   background: var(--texto); color: var(--fondo); padding: .7rem 1.1rem; border-radius: 12px;
@@ -593,6 +623,7 @@ main { display: block; max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem,
 .caso p b { color: var(--texto); }
 .caso__nota { font-size: .92em; font-style: italic; border-top: 1px dashed var(--linea); padding-top: .5rem !important; margin-top: .2rem; }
 .objecion--precio summary { color: var(--nopal); }
+[data-tema="oscuro"] .objecion--precio summary { color: #5FD39B; } /* nopal aclarado: contraste ≥ 4.5 sobre el papel oscuro */
 
 /* Información pública del negocio */
 .etiqueta--info { background: var(--cempasuchil); border-color: var(--cempasuchil); color: var(--anil); font-weight: 700; }

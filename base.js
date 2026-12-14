@@ -3,6 +3,15 @@
 (function () {
   "use strict";
 
+  // La Lista se mudó a ferveeph.com/prospecciones: la dirección de GitHub lleva a la misma página allá.
+  // El avance que quedó en ese navegador se trae desde la nueva con «Traer mi avance» (mudanza.html).
+  if (/\.github\.io$/.test(location.hostname)) {
+    const pagina = location.pathname.split("/").pop();
+    const conocida = /^(lista|agenda|guion|planes)\.html$/.test(pagina) ? pagina : "";
+    location.replace("https://ferveeph.com/prospecciones/" + conocida + location.hash);
+    return;
+  }
+
   const raiz = document.documentElement;
   const CLAVE_TEMA = "lista.tema";
   raiz.classList.add("js");
@@ -11,6 +20,14 @@
   try { tema = localStorage.getItem(CLAVE_TEMA); } catch (e) { /* sin almacenamiento: se usa el del equipo */ }
   if (!tema) tema = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
   raiz.dataset.tema = tema;
+
+  // En el celular el panorama de la lista empieza plegado. Se pliega al terminar de leer el HTML, antes de que
+  // corran los scripts diferidos (y de cargar los 4 MB de negocios), para que la página no brinque al pintar.
+  document.addEventListener("readystatechange", () => {
+    if (document.readyState !== "interactive") return;
+    const caja = document.getElementById("panorama-caja");
+    if (caja && matchMedia("(max-width: 640px)").matches) caja.open = false;
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     const boton = document.getElementById("btn-tema");
