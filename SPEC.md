@@ -29,7 +29,7 @@ Menú flotante (hamburguesa en teléfono), pie con las mismas páginas y «Sigue
 
 ## 5. Datos
 - `data/leads.js` (negocios), `data/perfiles.js`, `data/google.js`; `data/resumen.js` lo escribe `scripts/construir_leads.py` para la portada.
-- El avance vive en `localStorage` (`lista.v1`, `lista.filtros`, `lista.tema`); se pasa con Guardar y Cargar progreso.
+- El avance vive en `localStorage` (`lista.v1`, `lista.filtros`, `lista.tema`) con copia en IndexedDB (`la-lista`). Se guarda solo en cada cambio y con el botón «Guardar progreso»; se pasa al socio con Descargar y Cargar respaldo.
 
 ## 6. Criterios de aceptación
 - [x] Las cinco páginas abren desde el menú y la hamburguesa, marcan la actual y cierran con «Sigue →»
@@ -43,3 +43,4 @@ Menú flotante (hamburguesa en teléfono), pie con las mismas páginas y «Sigue
 - 2026-12-13 — La lista carga fichas por tandas al bajar (scroll infinito): es una herramienta de trabajo, no una landing.
 - 2026-12-13 — Las cifras de la portada vienen escritas en el HTML y se actualizan desde `data/resumen.js`, para no cargar 4 MB en el inicio.
 - 2026-12-13 — Sin service worker, offline ni 500: es un sitio estático en GitHub Pages.
+- 2026-12-14 — Al guardar se junta con lo ya guardado (por negocio gana el cambio más reciente): otra pestaña o una página vuelta con «Atrás» borraba las llamadas nuevas. Las pestañas se sincronizan y «llamadas hoy» usa la fecha local (antes cambiaba de día a las 6 p. m.).

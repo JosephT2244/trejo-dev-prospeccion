@@ -147,6 +147,9 @@ html:not(.js) #btn-tema { display: none; }
 .portadilla__texto { color: var(--texto-2); max-width: 65ch; }
 .marcador { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; font-size: var(--t-s); color: var(--texto-2); }
 .marcador b { color: var(--texto); font-weight: 700; font-variant-numeric: tabular-nums; }
+.guardar { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.guardar__estado { font-size: var(--t-xs); color: var(--texto-2); }
+.guardar__estado:empty { display: none; }
 .frijoles { display: flex; flex-wrap: wrap; gap: 3px; max-width: 230px; }
 .frijoles:empty { display: none; }
 .frijoles i {
@@ -411,6 +414,7 @@ main { display: block; max-width: 1400px; margin: 0 auto; padding: 0 clamp(1rem,
 .ficha__llamar { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ficha__llamar > a { flex: 1 1 auto; justify-content: center; }
 .ficha__llamar > a[href^="tel:"] { white-space: nowrap; }
+.ficha__guardar { flex: 1 1 auto; }
 .ficha__tabs { display: flex; gap: .2rem; padding: .5rem 1rem 0; border-bottom: 1.5px solid var(--linea); overflow-x: auto; }
 .ficha__tab { border: 0; background: none; padding: .55rem .8rem; font-weight: 700; color: var(--texto-2); border-bottom: 3px solid transparent; white-space: nowrap; }
 .ficha__tab[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--rosa); }

@@ -174,11 +174,70 @@
 
   /* ---------------------------------------------------------------
      Estado guardado
+     El avance vive en localStorage ("lista.v1") con una copia en IndexedDB.
+     Antes de escribir se junta con lo que ya está guardado: así otra pestaña,
+     o una página que vuelve con «Atrás», no borra lo que anotaste en otra.
      --------------------------------------------------------------- */
   const CLAVE = "lista.v1";
-  const S = Object.assign({ leads: {}, objeciones: [], log: [], ajustes: {} }, JSON.parse(localStorage.getItem(CLAVE) || "{}"));
+  const leerGuardado = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { return null; } };
+  const S = Object.assign({ leads: {}, objeciones: [], log: [], ajustes: {} }, leerGuardado() || {});
   S.ajustes = Object.assign({ nombre: "", agencia: "", ciudad: "", github: "" }, S.ajustes);
-  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(S));
+
+  // Junta otro avance con el de esta página. Por negocio gana el cambio más reciente y las notas
+  // se suman sin repetir; el registro de llamadas también se suma. Los datos propios y las objeciones
+  // los toma de la versión editada más tarde, o los suma si es un respaldo que se está cargando.
+  function mezclar(otro, sumarObjeciones) {
+    const c = { ids: [], log: false, guion: false };
+    if (!otro) return c;
+    Object.entries(otro.leads || {}).forEach(([id, v]) => {
+      const mio = S.leads[id];
+      if (!mio) { S.leads[id] = v; c.ids.push(id); return; }
+      const notas = [...(mio.notas || []), ...(v.notas || [])].filter((n, i, arr) => arr.findIndex((x) => x.t === n.t && x.txt === n.txt) === i).sort((a, b) => a.t.localeCompare(b.t));
+      const suyo = (v.ts || 0) > (mio.ts || 0);
+      if (suyo || notas.length !== (mio.notas || []).length) c.ids.push(id);
+      S.leads[id] = Object.assign({}, suyo ? Object.assign({}, mio, v) : Object.assign({}, v, mio), { notas });
+    });
+    const vistos = new Set(S.log.map((e) => e.t + e.id));
+    (otro.log || []).forEach((e) => { if (!vistos.has(e.t + e.id)) { S.log.push(e); c.log = true; } });
+    if (c.log) S.log.sort((a, b) => a.t.localeCompare(b.t));
+    if ((otro.guardado || 0) > (S.guardado || 0)) S.guardado = otro.guardado;
+    if (sumarObjeciones) {
+      (otro.objeciones || []).forEach((o) => { if (!S.objeciones.some((x) => x.o === o.o)) { S.objeciones.push(o); c.guion = true; } });
+      if (c.guion) S.tsGuion = Date.now();
+    } else if ((otro.tsGuion || 0) > (S.tsGuion || 0)) {
+      S.objeciones = otro.objeciones || [];
+      S.ajustes = Object.assign({}, S.ajustes, otro.ajustes);
+      S.tsGuion = otro.tsGuion;
+      c.guion = true;
+    }
+    return c;
+  }
+
+  // Copia en IndexedDB: localStorage lo comparten todas las páginas de josepht2244.github.io,
+  // y si alguna lo borra, el avance se recupera de aquí al abrir La Lista.
+  let bdLista = null;
+  const abrirBD = () => bdLista || (bdLista = new Promise((ok, mal) => {
+    if (!window.indexedDB) return mal(new Error("sin IndexedDB"));
+    const r = indexedDB.open("la-lista", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("avance");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => mal(r.error);
+  }));
+  const respaldar = (txt) => abrirBD().then((bd) => bd.transaction("avance", "readwrite").objectStore("avance").put(txt, CLAVE)).catch(() => {});
+  const leerRespaldo = () => abrirBD().then((bd) => new Promise((ok) => {
+    const r = bd.transaction("avance").objectStore("avance").get(CLAVE);
+    r.onsuccess = () => { try { ok(r.result ? JSON.parse(r.result) : null); } catch (e) { ok(null); } };
+    r.onerror = () => ok(null);
+  })).catch(() => null);
+
+  function guardar() {
+    mezclar(leerGuardado()); // lo que otra pestaña haya guardado mientras tanto
+    S.guardado = Date.now();
+    const txt = JSON.stringify(S);
+    try { localStorage.setItem(CLAVE, txt); } catch (e) { aviso("Este navegador no deja guardar: descarga un respaldo"); }
+    respaldar(txt);
+    pintarGuardado();
+  }
   const st = (id) => S.leads[id] || (S.leads[id] = { estado: "nuevo", notas: [] });
   const stLeer = (id) => S.leads[id] || { estado: "nuevo", notas: [] };
 
@@ -191,7 +250,9 @@
   const num = (n) => Number(n || 0).toLocaleString("es-MX");
   const pesos = (n) => "$" + Math.round(n).toLocaleString("es-MX");
   const telBonito = (t) => (t ? t.replace(/(\d{2,3})(\d{3,4})(\d{4})$/, (m, a, b, c) => (t.length === 10 && /^(55|33|81)/.test(t) ? `${t.slice(0, 2)} ${t.slice(2, 6)} ${t.slice(6)}` : `${a} ${b} ${c}`)) : "");
-  const hoyISO = () => new Date().toISOString().slice(0, 10);
+  // Fecha local AAAA-MM-DD. toISOString da la de Greenwich: en México cambiaría de día a las 6 de la tarde.
+  const fechaLocal = (d) => { const x = d ? new Date(d) : new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  const hoyISO = () => fechaLocal();
   const q = (t) => encodeURIComponent(t);
 
   function aviso(txt) {
@@ -622,7 +683,7 @@
 
   function pintarMarcador() {
     const hoy = hoyISO();
-    const llamadosHoy = new Set(S.log.filter((e) => e.t.slice(0, 10) === hoy && LLAMADAS.has(e.e)).map((e) => e.id)).size;
+    const llamadosHoy = new Set(S.log.filter((e) => fechaLocal(e.t) === hoy && LLAMADAS.has(e.e)).map((e) => e.id)).size;
     const ini = inicioSemana(), fin = finSemana();
     let citas = 0, ventas = 0, vencidas = 0;
     Object.values(S.leads).forEach((s) => {
@@ -764,6 +825,7 @@
         <div class="ficha__llamar">
           ${l.t ? `<a class="boton boton--rosa" href="tel:+52${l.t}" data-llamar="${l.i}">${SVG.tel} Llamar ${telBonito(l.t)}</a>
           <a class="boton boton--suave" href="https://wa.me/52${l.t}" target="_blank" rel="noopener">${SVG.wa} WhatsApp</a>` : `<a class="boton boton--rosa" href="mailto:${esc(l.x)}">Escribir a ${esc(l.x)}</a><span class="boleto__lugar">Sin teléfono en el INEGI: búscalo en Maps.</span>`}
+          <button class="boton boton--suave ficha__guardar" type="button" data-guardar>Guardar progreso</button>
         </div>
       </header>
       <div class="ficha__tabs" role="tablist">
@@ -814,7 +876,7 @@
       <section class="bloque formulario">
         <h3>Notas de la llamada</h3>
         <label class="sr" for="nota-nueva">Nota nueva</label>
-        <textarea id="nota-nueva" placeholder="Ej. El dueño se llama Rafa, llega a las 10. Le interesa el botón de WhatsApp."></textarea>
+        <textarea id="nota-nueva" placeholder="Ej. El dueño se llama Rafa, llega a las 10. Le interesa el botón de WhatsApp.">${esc(s.borrador || "")}</textarea>
         <button class="boton" type="button" data-accion="nota">Guardar nota</button>
         <ul class="notas">${(s.notas || []).slice().reverse().map((n) => `<li><time>${new Date(n.t).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</time>${esc(n.txt)}</li>`).join("") || '<li>Aún no hay notas.</li>'}</ul>
       </section>
@@ -1342,9 +1404,11 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     aviso(`Exportados ${num(filtrados.length)} negocios`);
   }
 
+  // Respaldo en archivo: para pasarle el avance al socio o a otro equipo.
   function exportarProgreso() {
+    guardar();
     descargar(`progreso-la-lista-${hoyISO()}.json`, JSON.stringify(S), "application/json");
-    aviso("Progreso guardado. Mándale el archivo a tu socio para que lo cargue.");
+    aviso("Respaldo descargado. Mándale el archivo a tu socio para que lo cargue.");
   }
 
   function importarProgreso(archivo) {
@@ -1352,16 +1416,8 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
     r.onload = () => {
       try {
         const otro = JSON.parse(r.result);
-        // Mezcla: por cada negocio gana el cambio más reciente; las notas se juntan sin repetir.
-        Object.entries(otro.leads || {}).forEach(([id, v]) => {
-          const mio = S.leads[id];
-          if (!mio) { S.leads[id] = v; return; }
-          const notas = [...(mio.notas || []), ...(v.notas || [])].filter((n, i, arr) => arr.findIndex((x) => x.t === n.t && x.txt === n.txt) === i).sort((a, b) => a.t.localeCompare(b.t));
-          S.leads[id] = Object.assign({}, (v.ts || 0) > (mio.ts || 0) ? Object.assign({}, mio, v) : Object.assign({}, v, mio), { notas });
-        });
-        const vistos = new Set(S.log.map((e) => e.t + e.id));
-        (otro.log || []).forEach((e) => { if (!vistos.has(e.t + e.id)) S.log.push(e); });
-        (otro.objeciones || []).forEach((o) => { if (!S.objeciones.some((x) => x.o === o.o)) S.objeciones.push(o); });
+        if (!otro || typeof otro !== "object" || typeof otro.leads !== "object") throw new Error("no es un progreso");
+        mezclar(otro, true);
         guardar();
         aplicarFiltros();
         pintarMarcador();
@@ -1456,11 +1512,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       const acc = e.target.closest("[data-accion]");
       if (!acc) return;
       if (acc.dataset.accion === "nota") {
-        const txt = $("#nota-nueva").value.trim();
-        if (!txt) return aviso("Escribe la nota primero");
-        const s = st(abierto.i);
-        s.notas.push({ t: new Date().toISOString(), txt });
-        s.ts = Date.now();
+        if (!guardarNota()) return aviso("Escribe la nota primero");
         guardar(); pintarFicha(); aviso("Nota guardada");
       }
       if (acc.dataset.accion === "brief") copiar(briefTexto(abierto), "Brief copiado: pégalo en Claude");
@@ -1477,7 +1529,17 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       refrescarBoleto(abierto);
       aviso("Guardado");
     });
-    ficha.addEventListener("close", () => { if (VISTA === "agenda") pintarAgenda(); });
+    // La nota a medias se guarda sola como borrador mientras escribes.
+    let tBorrador;
+    ficha.addEventListener("input", (e) => {
+      if (e.target.id !== "nota-nueva") return;
+      clearTimeout(tBorrador);
+      tBorrador = setTimeout(() => { if (guardarBorrador()) guardar(); }, 600);
+    });
+    ficha.addEventListener("close", () => {
+      if (guardarBorrador()) guardar();
+      if (VISTA === "agenda") pintarAgenda();
+    });
   }
 
   function enlazarAgenda() {
@@ -1490,17 +1552,124 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
       const k = e.target.dataset.ajuste;
       if (!k) return;
       S.ajustes[k] = e.target.value.trim();
+      S.tsGuion = Date.now();
       guardar(); pintarGuion(); aviso("Guardado");
     });
     $("#guion").addEventListener("click", (e) => {
       if (e.target.closest('[data-accion="objecion"]')) {
         const o = $("#obj-o").value.trim(), r = $("#obj-r").value.trim();
         if (!o || !r) return aviso("Escribe la objeción y tu respuesta");
-        S.objeciones.push({ o, r }); guardar(); pintarGuion(); aviso("Objeción agregada");
+        S.objeciones.push({ o, r }); S.tsGuion = Date.now();
+        guardar(); pintarGuion(); aviso("Objeción agregada");
       }
       const b = e.target.closest("[data-borrar-obj]");
-      if (b) { S.objeciones.splice(+b.dataset.borrarObj, 1); guardar(); pintarGuion(); }
+      if (b) { S.objeciones.splice(+b.dataset.borrarObj, 1); S.tsGuion = Date.now(); guardar(); pintarGuion(); }
     });
+  }
+
+  /* ---------------------------------------------------------------
+     Guardar progreso
+     Cada cambio se guarda solo; el botón guarda además lo que estés
+     escribiendo y pide al navegador que no borre el avance.
+     --------------------------------------------------------------- */
+  // Pasa el texto de «Nota nueva» a las notas del negocio abierto.
+  function guardarNota() {
+    const caja = $("#nota-nueva");
+    const txt = caja ? caja.value.trim() : "";
+    if (!txt || !abierto) return false;
+    const s = st(abierto.i);
+    s.notas.push({ t: new Date().toISOString(), txt });
+    s.borrador = "";
+    s.ts = Date.now();
+    return true;
+  }
+
+  // La nota a medias se queda como borrador del negocio y vuelve a salir al abrir su ficha.
+  function guardarBorrador() {
+    const caja = $("#nota-nueva");
+    if (!caja || !abierto || caja.value === (stLeer(abierto.i).borrador || "")) return false;
+    st(abierto.i).borrador = caja.value;
+    return true;
+  }
+
+  // Un campo se guarda al salir de él; si la página se esconde antes (por ejemplo, al irte a la
+  // app de teléfono), esto pasa su valor al avance.
+  function confirmarCampo() {
+    const el = document.activeElement;
+    if (!el || !el.dataset) return false;
+    if (el.dataset.campo && abierto) {
+      const v = el.type === "checkbox" ? el.checked : el.value;
+      const s = st(abierto.i);
+      if ((s[el.dataset.campo] ?? (el.type === "checkbox" ? false : "")) === v) return false;
+      s[el.dataset.campo] = v;
+      s.ts = Date.now();
+      return true;
+    }
+    if (el.dataset.ajuste) {
+      const v = el.value.trim();
+      if ((S.ajustes[el.dataset.ajuste] || "") === v) return false;
+      S.ajustes[el.dataset.ajuste] = v;
+      S.tsGuion = Date.now();
+      return true;
+    }
+    return false;
+  }
+
+  function guardarProgreso() {
+    confirmarCampo();
+    const nota = guardarNota();
+    guardar();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    if (nota) pintarFicha();
+    aviso(nota ? "Nota y progreso guardados" : "Progreso guardado en este equipo");
+  }
+
+  // «Guardado hoy a las 11:24» junto al botón.
+  function pintarGuardado() {
+    if (!S.guardado) return;
+    const d = new Date(S.guardado);
+    const hora = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+    const txt = fechaLocal(d) === hoyISO() ? `Guardado hoy a las ${hora}` : `Guardado el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} a las ${hora}`;
+    $$("[data-guardado]").forEach((el) => { el.textContent = txt; });
+  }
+
+  // Llegó avance de otra pestaña o de la copia en IndexedDB: se pinta de nuevo lo que cambió.
+  function repintar(c) {
+    if (!c.ids.length && !c.log && !c.guion) return;
+    pintarMarcador();
+    pintarGuardado();
+    if (VISTA === "inicio") pintarInicio();
+    if (VISTA === "guion" && c.guion) pintarGuion();
+    if (!LEADS.length) return;
+    if (VISTA === "agenda" && !$("#ficha").open) pintarAgenda();
+    if (VISTA === "lista") {
+      if (c.ids.length > 50) return aplicarFiltros();
+      c.ids.forEach((id) => { const l = LEADS.find((x) => x.i === id); if (l) refrescarBoleto(l); });
+    }
+  }
+
+  function enlazarGuardado() {
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-guardar]")) guardarProgreso(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && (confirmarCampo() | guardarBorrador())) guardar();
+    });
+    // Otra pestaña guardó: esta se pone al día para no enseñar ni volver a guardar un avance viejo.
+    // Si otra página del dominio borró el localStorage, esta lo vuelve a escribir.
+    addEventListener("storage", (e) => {
+      if (e.storageArea !== localStorage) return;
+      if (e.key === null || (e.key === CLAVE && !e.newValue)) return guardar();
+      if (e.key !== CLAVE) return;
+      try { repintar(mezclar(JSON.parse(e.newValue))); } catch (er) { /* valor que no es de La Lista */ }
+    });
+    // Al volver con «Atrás», el navegador puede enseñar la página tal como la dejaste: se pone al día.
+    addEventListener("pageshow", (e) => { if (e.persisted) repintar(mezclar(leerGuardado())); });
+    // Si el localStorage se borró, el avance vuelve de la copia en IndexedDB.
+    leerRespaldo().then((r) => {
+      const c = mezclar(r);
+      if (c.ids.length || c.log || c.guion) { guardar(); repintar(c); }
+      else if (!r) respaldar(JSON.stringify(S));
+    });
+    pintarGuardado();
   }
 
   /* ---------------------------------------------------------------
@@ -1533,6 +1702,7 @@ Repo: ${repo} en GitHub${S.ajustes.github ? ` (https://${S.ajustes.github}.githu
 
   function iniciar() {
     pintarMarcador();
+    enlazarGuardado();
     if (VISTA === "inicio") return pintarInicio();
     if (VISTA === "guion") { pintarGuion(); return enlazarGuion(); }
     if (VISTA === "planes") return pintarPlanes();
